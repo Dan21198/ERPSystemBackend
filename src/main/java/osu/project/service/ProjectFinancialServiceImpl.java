@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.hibernate.Hibernate;
 
 import java.util.Objects;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Service
 public class ProjectFinancialServiceImpl implements ProjectFinancialService {
@@ -19,9 +21,9 @@ public class ProjectFinancialServiceImpl implements ProjectFinancialService {
 
     @Override
     @Transactional
-    public Double calculateTotalAmountSpent(Project project) {
+    public BigDecimal calculateTotalAmountSpent(Project project) {
         if (project == null) {
-            return 0.0;
+            return BigDecimal.ZERO.setScale(2);
         }
 
         if (project.getId() != null) {
@@ -33,34 +35,31 @@ public class ProjectFinancialServiceImpl implements ProjectFinancialService {
         }
 
         if (project.getPositions() == null || project.getPositions().isEmpty()) {
-            return 0.0;
+            return BigDecimal.ZERO.setScale(2);
         }
 
-        double total = 0.0;
-        for (Position position : project.getPositions()) {
-            if (position != null) {
-                Double amount = position.getTotalAmountSpent();
-                total += (amount != null) ? amount : 0.0;
-            }
-        }
-
-        return total;
+        return project.getPositions().stream()
+                .filter(Objects::nonNull)
+                .map(Position::getTotalAmountSpent)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     @Override
     @Transactional
     public void updateTotalAmountSpent(Project project) {
         if (project != null) {
-            Double totalAmount = calculateTotalAmountSpent(project);
+            BigDecimal totalAmount = calculateTotalAmountSpent(project);
             project.setTotalAmountSpent(totalAmount);
         }
     }
 
     @Override
     @Transactional
-    public Double calculateTotalAmountAllocated(Project project) {
+    public BigDecimal calculateTotalAmountAllocated(Project project) {
         if (project == null) {
-            return 0.0;
+            return BigDecimal.ZERO.setScale(2);
         }
 
         if (project.getId() != null) {
@@ -72,20 +71,22 @@ public class ProjectFinancialServiceImpl implements ProjectFinancialService {
         }
 
         if (project.getContracts() == null || project.getContracts().isEmpty()) {
-            return 0.0;
+            return BigDecimal.ZERO.setScale(2);
         }
 
         return project.getContracts().stream()
                 .filter(Objects::nonNull)
-                .mapToDouble(Contract::getAvailableAmount)
-                .sum();
+                .map(Contract::getAvailableAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     @Override
     @Transactional
     public void updateTotalAmountAllocated(Project project) {
         if (project != null) {
-            Double totalAmount = calculateTotalAmountAllocated(project);
+            BigDecimal totalAmount = calculateTotalAmountAllocated(project);
             project.setTotalAmountAllocated(totalAmount);
         }
     }

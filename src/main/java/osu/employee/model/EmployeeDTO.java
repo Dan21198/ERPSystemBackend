@@ -11,6 +11,7 @@ import osu.assignment.model.AssignmentDTO;
 import osu.user.model.UserDto;
 import java.util.Date;
 import java.util.Set;
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -50,10 +51,10 @@ public class EmployeeDTO {
     private int wageClass;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private Double tariffAmount;
+    private BigDecimal tariffAmount;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private Double grossSalary;
+    private BigDecimal grossSalary;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean contractAboutToExpire;

@@ -13,6 +13,7 @@ import osu.user.model.User;
 
 import java.util.Date;
 import java.util.Set;
+import java.math.BigDecimal;
 
 @Entity
 @Getter
@@ -31,7 +32,8 @@ public class Tariff {
     private String positionTitle;
 
     @NotNull(message = "Wage tariff cannot be blank")
-    private Double wageTariff;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal wageTariff;
 
     @NotNull(message = "Valid from date cannot be blank")
     private Date validFrom;

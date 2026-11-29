@@ -12,6 +12,7 @@ import osu.project.model.Project;
 import osu.user.model.User;
 
 import java.util.Date;
+import java.math.BigDecimal;
 import java.util.Objects;
 
 @Entity
@@ -46,7 +47,8 @@ public class Contract {
 
     @NotNull(message = "Available amount is required")
     @Positive(message = "Available amount must be positive")
-    private Double availableAmount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal availableAmount;
 
     @NotNull(message = "Duration start date is required")
     private Date durationFrom;

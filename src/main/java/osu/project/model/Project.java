@@ -15,6 +15,7 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.math.BigDecimal;
 
 @Entity
 @Getter
@@ -42,9 +43,11 @@ public class Project {
 
     private Date projectEnd;
 
-    private Double totalAmountSpent = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal totalAmountSpent = BigDecimal.ZERO;
 
-    private Double totalAmountAllocated = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal totalAmountAllocated = BigDecimal.ZERO;
 
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL)
     @JsonManagedReference

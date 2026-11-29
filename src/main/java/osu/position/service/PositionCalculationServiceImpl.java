@@ -6,6 +6,8 @@ import osu.performanceBonus.model.PerformanceBonus;
 import osu.position.model.Position;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
@@ -22,10 +24,12 @@ public class PositionCalculationServiceImpl implements PositionCalculationServic
     }
 
     @Override
-    public Double calculateFte(Position position) {
+    public BigDecimal calculateFte(Position position) {
         Long durationInMonths = calculateDurationInMonths(position);
         if (position.getAllocatedTimePercentage() != null && durationInMonths != null) {
-            return (durationInMonths * position.getAllocatedTimePercentage()) / 100.0;
+            return BigDecimal.valueOf(durationInMonths)
+                    .multiply(BigDecimal.valueOf(position.getAllocatedTimePercentage()))
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         }
         return null;
     }
@@ -33,14 +37,15 @@ public class PositionCalculationServiceImpl implements PositionCalculationServic
     @Override
     public void updateTotalAmountSpent(Position position) {
         if (position.getAssignments() == null || position.getAssignments().isEmpty()) {
-            position.setTotalAmountSpent(0.0);
+            position.setTotalAmountSpent(BigDecimal.ZERO.setScale(2));
             return;
         }
 
-        double totalAmount = position.getAssignments().stream()
+        BigDecimal totalAmount = position.getAssignments().stream()
                 .filter(a -> a.getTariff() != null)
-                .mapToDouble(this::calculateAssignmentCost)
-                .sum();
+                .map(this::calculateAssignmentCost)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
 
         position.setTotalAmountSpent(totalAmount);
     }
@@ -48,24 +53,29 @@ public class PositionCalculationServiceImpl implements PositionCalculationServic
     @Override
     public void checkAllowedSpentAmount(Position position) {
         if (position.getAllowedSpentAmount() == null) return;
-        boolean isOver = position.getTotalAmountSpent() > position.getAllowedSpentAmount();
+        BigDecimal totalSpent = position.getTotalAmountSpent() == null
+                ? BigDecimal.ZERO.setScale(2)
+                : position.getTotalAmountSpent();
+        boolean isOver = totalSpent.compareTo(position.getAllowedSpentAmount()) > 0;
         position.setIsOverAllowedSpentAmount(isOver);
     }
 
     @Override
-    public double calculateAssignmentCost(Assignment assignment) {
+    public BigDecimal calculateAssignmentCost(Assignment assignment) {
         if (!isValidAssignment(assignment)) {
-            return 0.0;
+            return BigDecimal.ZERO.setScale(2);
         }
 
         LocalDate startDate = assignment.getStartDate();
         LocalDate endDate = determineEndDate(assignment);
 
         if (isStartAfterEnd(startDate, endDate)) {
-            return 0.0;
+            return BigDecimal.ZERO.setScale(2);
         }
 
-        return calculateBaseCost(assignment, startDate, endDate) + calculateBonusCost(assignment);
+        return calculateBaseCost(assignment, startDate, endDate)
+                .add(calculateBonusCost(assignment))
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private boolean isValidAssignment(Assignment assignment) {
@@ -84,20 +94,20 @@ public class PositionCalculationServiceImpl implements PositionCalculationServic
                 .orElse(LocalDate.now());
     }
 
-    private double calculateBaseCost(Assignment assignment, LocalDate startDate, LocalDate endDate) {
-        double monthlyCost = calculateMonthlyCost(assignment);
-        double totalCost = 0.0;
+    private BigDecimal calculateBaseCost(Assignment assignment, LocalDate startDate, LocalDate endDate) {
+        BigDecimal monthlyCost = calculateMonthlyCost(assignment);
+        BigDecimal totalCost = BigDecimal.ZERO;
         LocalDate currentDate = startDate;
 
         while (!currentDate.isAfter(endDate)) {
             YearMonth yearMonth = YearMonth.from(currentDate);
             LocalDate periodEnd = calculatePeriodEnd(yearMonth, endDate);
 
-            totalCost += calculatePeriodCost(monthlyCost, yearMonth, currentDate, periodEnd);
+            totalCost = totalCost.add(calculatePeriodCost(monthlyCost, yearMonth, currentDate, periodEnd));
             currentDate = periodEnd.plusDays(1);
         }
 
-        return totalCost;
+        return totalCost.setScale(2, RoundingMode.HALF_UP);
     }
 
     private LocalDate calculatePeriodEnd(YearMonth yearMonth, LocalDate endDate) {
@@ -105,24 +115,34 @@ public class PositionCalculationServiceImpl implements PositionCalculationServic
         return endDate.isBefore(monthEnd) ? endDate : monthEnd;
     }
 
-    private double calculatePeriodCost(double monthlyCost, YearMonth yearMonth,
-                                       LocalDate periodStart, LocalDate periodEnd) {
+    private BigDecimal calculatePeriodCost(BigDecimal monthlyCost, YearMonth yearMonth,
+                                           LocalDate periodStart, LocalDate periodEnd) {
         int daysInMonth = yearMonth.lengthOfMonth();
         long daysInPeriod = ChronoUnit.DAYS.between(periodStart, periodEnd) + 1;
-        double dailyRate = monthlyCost / daysInMonth;
-        return dailyRate * daysInPeriod;
+        BigDecimal dailyRate = monthlyCost.divide(BigDecimal.valueOf(daysInMonth), 10, RoundingMode.HALF_UP);
+        return dailyRate.multiply(BigDecimal.valueOf(daysInPeriod)).setScale(2, RoundingMode.HALF_UP);
     }
 
-    private double calculateMonthlyCost(Assignment assignment) {
-        return assignment.getTariff().getWageTariff() *
-                (assignment.getAllocatedTimePercentage() / 100.0);
+    private BigDecimal calculateMonthlyCost(Assignment assignment) {
+        BigDecimal wageTariff = assignment.getTariff().getWageTariff();
+        if (wageTariff == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        return wageTariff.multiply(BigDecimal.valueOf(assignment.getAllocatedTimePercentage()))
+                .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
-    private double calculateBonusCost(Assignment assignment) {
+    private BigDecimal calculateBonusCost(Assignment assignment) {
+        if (assignment.getPerformanceBonuses() == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
         return assignment.getPerformanceBonuses().stream()
                 .filter(this::isEligibleBonus)
-                .mapToDouble(PerformanceBonus::getAmount)
-                .sum();
+                .map(PerformanceBonus::getAmount)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private boolean isEligibleBonus(PerformanceBonus bonus) {

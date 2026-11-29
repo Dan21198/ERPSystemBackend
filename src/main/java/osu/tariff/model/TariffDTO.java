@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 import java.util.Date;
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -19,7 +20,7 @@ public class TariffDTO {
     private String positionTitle;
 
     @NotNull(message = "Wage tariff cannot be blank")
-    private Double wageTariff;
+    private BigDecimal wageTariff;
 
     @NotNull(message = "Valid from date cannot be blank")
     private Date validFrom;

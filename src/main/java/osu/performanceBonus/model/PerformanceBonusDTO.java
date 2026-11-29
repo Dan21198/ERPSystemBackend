@@ -5,6 +5,7 @@ import jakarta.validation.constraints.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -17,7 +18,7 @@ public class PerformanceBonusDTO {
 
     @NotNull(message = "Amount must not be null")
     @PositiveOrZero(message = "Amount must be zero or positive")
-    private Double amount;
+    private BigDecimal amount;
 
     @FutureOrPresent(message = "End date must be in the future or present")
     private LocalDate performanceBonusEligibilityDate;

@@ -26,7 +26,7 @@ public class EmployeeSalaryUpdaterImpl implements EmployeeSalaryUpdater{
     @Transactional
     public void updateEmployeeSalary(Employee employee) {
         Set<Assignment> assignments = assignmentRepository.findByEmployee(employee);
-        double newSalary = salaryCalculator.calculateGrossSalary(assignments);
+        java.math.BigDecimal newSalary = salaryCalculator.calculateGrossSalary(assignments);
         employee.setGrossSalary(newSalary);
         employeeRepository.save(employee);
     }

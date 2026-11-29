@@ -12,6 +12,7 @@ import osu.user.model.User;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
+import java.math.BigDecimal;
 
 @Entity
 @Getter
@@ -37,9 +38,11 @@ public class Position {
 
     private Integer allocatedTimePercentage;
 
-    private Double totalAmountSpent = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal totalAmountSpent = BigDecimal.ZERO;
 
-    private Double allowedSpentAmount = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal allowedSpentAmount = BigDecimal.ZERO;
 
     private Boolean isOverAllowedSpentAmount = false;
 

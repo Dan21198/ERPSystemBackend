@@ -10,6 +10,7 @@ import osu.position.model.PositionDTO;
 import osu.user.model.UserDto;
 import java.util.Date;
 import java.util.Set;
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -33,10 +34,10 @@ public class ProjectDTO {
     private Date projectEnd;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private Double totalAmountSpent;
+    private BigDecimal totalAmountSpent;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private Double totalAmountAllocated;
+    private BigDecimal totalAmountAllocated;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Set<PositionDTO> positions;

@@ -7,6 +7,7 @@ import osu.position.service.PositionCalculationServiceImpl;
 
 import java.time.LocalDate;
 import java.util.Set;
+import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,7 +22,7 @@ class PositionCalculationServiceImplTest {
         position.setAllocatedTimePercentage(80);
 
         assertEquals(6L, service.calculateDurationInMonths(position));
-        assertEquals(4.8, service.calculateFte(position), 0.000001);
+        assertEquals(new BigDecimal("4.80"), service.calculateFte(position));
     }
 
     @Test
@@ -40,14 +41,14 @@ class PositionCalculationServiceImplTest {
 
         service.updateTotalAmountSpent(position);
 
-        assertEquals(0.0, position.getTotalAmountSpent(), 0.000001);
+        assertEquals(BigDecimal.ZERO.setScale(2), position.getTotalAmountSpent());
     }
 
     @Test
     void allowedSpentAmountFlagIsBasedOnCalculatedTotal() {
         Position position = new Position();
-        position.setTotalAmountSpent(150.0);
-        position.setAllowedSpentAmount(100.0);
+        position.setTotalAmountSpent(new BigDecimal("150.00"));
+        position.setAllowedSpentAmount(new BigDecimal("100.00"));
 
         service.checkAllowedSpentAmount(position);
 
@@ -59,6 +60,6 @@ class PositionCalculationServiceImplTest {
         Assignment assignment = new Assignment();
         assignment.setStartDate(LocalDate.now());
 
-        assertEquals(0.0, service.calculateAssignmentCost(assignment), 0.000001);
+        assertEquals(BigDecimal.ZERO.setScale(2), service.calculateAssignmentCost(assignment));
     }
 }

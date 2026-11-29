@@ -13,6 +13,7 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.math.BigDecimal;
 
 @Entity
 @Getter
@@ -53,7 +54,8 @@ public class Employee {
 
     @NotNull(message = "Gross salary must not be null")
     @PositiveOrZero(message = "Gross salary must be zero or positive")
-    private Double grossSalary = 0.0;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal grossSalary = BigDecimal.ZERO;
 
     @OneToMany(mappedBy = "employee", cascade = CascadeType.ALL)
     @ToString.Exclude

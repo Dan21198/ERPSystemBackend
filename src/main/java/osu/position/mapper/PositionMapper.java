@@ -46,7 +46,7 @@ public interface PositionMapper {
             }
 
             dto.setTotalAmountSpent(position.getTotalAmountSpent() != null ?
-                    position.getTotalAmountSpent() : 0.0);
+                    position.getTotalAmountSpent() : java.math.BigDecimal.ZERO.setScale(2));
             dto.setAllowedSpentAmount(position.getAllowedSpentAmount());
             dto.setIsOverAllowedSpentAmount(position.getIsOverAllowedSpentAmount() != null ?
                     position.getIsOverAllowedSpentAmount() : false);

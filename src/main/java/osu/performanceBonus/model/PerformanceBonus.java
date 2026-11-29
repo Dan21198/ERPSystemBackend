@@ -8,6 +8,7 @@ import osu.assignment.model.Assignment;
 import osu.user.model.User;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 @Entity
 @Getter
@@ -21,7 +22,8 @@ public class PerformanceBonus {
 
     @NotNull(message = "Amount must not be null")
     @PositiveOrZero(message = "Amount must be zero or positive")
-    private Double amount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal amount;
 
     @FutureOrPresent(message = "End date must be in the future or present")
     private LocalDate performanceBonusEligibilityDate;

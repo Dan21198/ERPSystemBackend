@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.Date;
+import java.math.BigDecimal;
 
 @Data
 public class ContractDTO {
@@ -35,7 +36,7 @@ public class ContractDTO {
 
     @NotNull(message = "Available amount is required")
     @Positive(message = "Available amount must be positive")
-    private Double availableAmount;
+    private BigDecimal availableAmount;
 
     @NotNull(message = "Duration start date is required")
     private Date durationFrom;

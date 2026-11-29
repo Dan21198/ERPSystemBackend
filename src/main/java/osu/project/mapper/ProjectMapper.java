@@ -30,17 +30,16 @@ public interface ProjectMapper {
     @Mapping(source = "totalAmountAllocated", target = "totalAmountAllocated")
     ProjectContractDTO toProjectContractDto(Project project);
 
-    default Double calculateTotalAmountSpent(Project project) {
+    default java.math.BigDecimal calculateTotalAmountSpent(Project project) {
         if (project == null || project.getPositions() == null || project.getPositions().isEmpty()) {
-            return 0.0;
+            return java.math.BigDecimal.ZERO.setScale(2);
         }
 
         return project.getPositions().stream()
                 .filter(java.util.Objects::nonNull)
-                .mapToDouble(position -> {
-                    Double amount = position.getTotalAmountSpent();
-                    return amount != null ? amount : 0.0;
-                })
-                .sum();
+                .map(osu.position.model.Position::getTotalAmountSpent)
+                .filter(java.util.Objects::nonNull)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
     }
 }

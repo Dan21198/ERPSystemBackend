@@ -8,6 +8,7 @@ import lombok.*;
 import osu.position.validator.DateConstraint;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -33,13 +34,13 @@ public class PositionDTO {
     @Max(value = 100, message = "Allocated time percentage must be at most 100")
     private Integer allocatedTimePercentage;
 
-    private Double allowedSpentAmount;
+    private BigDecimal allowedSpentAmount;
 
     private Boolean isOverAllowedSpentAmount;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private Double fte;
+    private BigDecimal fte;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private Double totalAmountSpent;
+    private BigDecimal totalAmountSpent;
 }

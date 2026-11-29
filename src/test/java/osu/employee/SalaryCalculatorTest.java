@@ -8,6 +8,7 @@ import osu.tariff.model.Tariff;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -17,7 +18,7 @@ class SalaryCalculatorTest {
     @Test
     void calculatesActiveTariffAndBonusAmounts() {
         Tariff tariff = new Tariff();
-        tariff.setWageTariff(5000.0);
+        tariff.setWageTariff(new BigDecimal("5000.00"));
 
         Assignment assignment = new Assignment();
         assignment.setActive(true);
@@ -26,16 +27,35 @@ class SalaryCalculatorTest {
 
         PerformanceBonus bonus = new PerformanceBonus();
         bonus.setIsActive(true);
-        bonus.setAmount(300.0);
+        bonus.setAmount(new BigDecimal("300.00"));
         assignment.setPerformanceBonuses(Set.of(bonus));
 
-        assertEquals(2800.0, calculator.calculateGrossSalary(Set.of(assignment)), 0.000001);
+        assertEquals(new BigDecimal("2800.00"), calculator.calculateGrossSalary(Set.of(assignment)));
+    }
+
+    @Test
+    void roundsMonetaryResultsWithHalfUp() {
+        Tariff tariff = new Tariff();
+        tariff.setWageTariff(new BigDecimal("100.05"));
+
+        Assignment assignment = new Assignment();
+        assignment.setActive(true);
+        assignment.setAllocatedTimePercentage(33);
+        assignment.setTariff(tariff);
+
+        PerformanceBonus bonus = new PerformanceBonus();
+        bonus.setIsActive(true);
+        bonus.setAmount(new BigDecimal("0.005"));
+        assignment.setPerformanceBonuses(Set.of(bonus));
+
+        assertEquals(new BigDecimal("33.03"),
+                calculator.calculateGrossSalary(Set.of(assignment)));
     }
 
     @Test
     void ignoresInactiveAssignmentsAndInactiveBonuses() {
         Tariff tariff = new Tariff();
-        tariff.setWageTariff(5000.0);
+        tariff.setWageTariff(new BigDecimal("5000.00"));
 
         Assignment inactive = new Assignment();
         inactive.setActive(false);
@@ -45,7 +65,7 @@ class SalaryCalculatorTest {
 
         PerformanceBonus inactiveBonus = new PerformanceBonus();
         inactiveBonus.setIsActive(false);
-        inactiveBonus.setAmount(1000.0);
+        inactiveBonus.setAmount(new BigDecimal("1000.00"));
 
         Assignment active = new Assignment();
         active.setActive(true);
@@ -53,6 +73,6 @@ class SalaryCalculatorTest {
         active.setTariff(tariff);
         active.setPerformanceBonuses(Set.of(inactiveBonus));
 
-        assertEquals(5000.0, calculator.calculateGrossSalary(Set.of(inactive, active)), 0.000001);
+        assertEquals(new BigDecimal("5000.00"), calculator.calculateGrossSalary(Set.of(inactive, active)));
     }
 }

@@ -7,6 +7,7 @@ import osu.project.enums.ProjectStatus;
 
 import java.util.Date;
 import java.util.Set;
+import java.math.BigDecimal;
 
 @Value
 @ToString
@@ -18,7 +19,7 @@ public class ProjectContractDTO {
     ProjectStatus projectStatus;
     Date projectStart;
     Date projectEnd;
-    Double totalAmountSpent;
-    Double totalAmountAllocated;
+    BigDecimal totalAmountSpent;
+    BigDecimal totalAmountAllocated;
     Set<ContractDTO> contracts;
 }

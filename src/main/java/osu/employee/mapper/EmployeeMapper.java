@@ -73,12 +73,20 @@ public interface EmployeeMapper {
     }
 
     @Named("mapTariffAmount")
-    default double mapTariffAmount(Employee employee) {
+    default java.math.BigDecimal mapTariffAmount(Employee employee) {
+        if (employee.getAssignments() == null) {
+            return java.math.BigDecimal.ZERO.setScale(2);
+        }
         return employee.getAssignments().stream()
                 .filter(Assignment::isActive)
-                .mapToDouble(assignment -> assignment.getTariff().getWageTariff()
-                        * (assignment.getAllocatedTimePercentage() / 100.0))
-                .sum();
+                .filter(assignment -> assignment.getTariff() != null)
+                .filter(assignment -> assignment.getTariff().getWageTariff() != null)
+                .filter(assignment -> assignment.getAllocatedTimePercentage() != null)
+                .map(assignment -> assignment.getTariff().getWageTariff()
+                        .multiply(java.math.BigDecimal.valueOf(assignment.getAllocatedTimePercentage())
+                                .divide(java.math.BigDecimal.valueOf(100), 10, java.math.RoundingMode.HALF_UP)))
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
     }
 
     @Mapping(target = "assignmentId", ignore = true)
