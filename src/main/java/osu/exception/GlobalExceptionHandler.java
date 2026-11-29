@@ -22,13 +22,13 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(BadCredentialsException.class)
-    public ProblemDetail handleBadCredentials(BadCredentialsException exception) {
+    public ProblemDetail handleBadCredentials() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED,
                 "The username or password is incorrect");
     }
 
     @ExceptionHandler(AccountStatusException.class)
-    public ProblemDetail handleAccountStatus(AccountStatusException exception) {
+    public ProblemDetail handleAccountStatus() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "The account is locked");
     }
 
@@ -43,7 +43,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ProblemDetail handleUnexpectedException(Exception exception) {
+    public ProblemDetail handleUnexpectedException() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
                 "An unexpected internal server error occurred");
     }
