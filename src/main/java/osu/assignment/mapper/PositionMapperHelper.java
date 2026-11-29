@@ -3,6 +3,7 @@ package osu.assignment.mapper;
 import org.mapstruct.Named;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import osu.exception.RecordNotFoundException;
 import osu.position.model.Position;
 import osu.position.repository.PositionRepository;
 
@@ -23,6 +24,6 @@ public class PositionMapperHelper {
             return null;
         }
         return positionRepository.findById(positionId)
-                .orElseThrow(() -> new RuntimeException("Position not found with id: " + positionId));
+                .orElseThrow(() -> new RecordNotFoundException("Position not found with id: " + positionId));
     }
 }

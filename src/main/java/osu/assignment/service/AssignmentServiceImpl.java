@@ -11,7 +11,9 @@ import osu.assignment.model.Assignment;
 import osu.assignment.repository.AssignmentRepository;
 import osu.employee.repository.EmployeeRepository;
 import osu.employee.model.Employee;
+import osu.employee.model.Employee;
 import osu.employee.service.EmployeeSalaryUpdater;
+import osu.exception.BadRequestException;
 import osu.exception.ForbiddenException;
 import osu.exception.RecordNotFoundException;
 import osu.position.model.Position;
@@ -62,6 +64,7 @@ public class AssignmentServiceImpl implements AssignmentService {
     @Transactional
     public AssignmentDTO createAssignment(AssignmentDTO assignmentDTO, User authenticatedUser) {
         Assignment assignment = assignmentMapper.toEntity(assignmentDTO);
+        validateAndSetReferences(assignment, assignmentDTO, authenticatedUser);
         assignment.setCreatedBy(authenticatedUser);
         AssignmentDatePolicy.updateActiveStatus(assignment);
         Assignment createdAssignment = assignmentRepository.save(assignment);
@@ -81,6 +84,7 @@ public class AssignmentServiceImpl implements AssignmentService {
             throw new ForbiddenException("You can only update assignments you created");
         }
 
+        validateAndSetReferences(existingAssignment, assignmentDTO, authenticatedUser);
         assignmentMapper.updateEntityFromDTO(assignmentDTO, existingAssignment);
         updateActiveStatusBasedOnDates(existingAssignment);
 
@@ -92,6 +96,23 @@ public class AssignmentServiceImpl implements AssignmentService {
         }
 
         return assignmentMapper.toDTO(updatedAssignment);
+    }
+
+    private void validateAndSetReferences(Assignment assignment, AssignmentDTO dto, User authenticatedUser) {
+        if (dto.getEmployeeId() == null || dto.getPositionId() == null || dto.getTariffId() == null) {
+            throw new BadRequestException("Employee, position and tariff are required");
+        }
+
+        Employee employee = employeeRepository.findByIdAndCreatedBy(dto.getEmployeeId(), authenticatedUser)
+                .orElseThrow(() -> new ForbiddenException("Employee is not owned by the authenticated user"));
+        Position position = positionRepository.findByIdAndCreatedBy(dto.getPositionId(), authenticatedUser)
+                .orElseThrow(() -> new ForbiddenException("Position is not owned by the authenticated user"));
+        osu.tariff.model.Tariff tariff = tariffRepository.findByIdAndCreatedBy(dto.getTariffId(), authenticatedUser)
+                .orElseThrow(() -> new ForbiddenException("Tariff is not owned by the authenticated user"));
+
+        assignment.setEmployee(employee);
+        assignment.setPosition(position);
+        assignment.setTariff(tariff);
     }
 
     private void updateActiveStatusBasedOnDates(Assignment existingAssignment) {
@@ -147,6 +168,7 @@ public class AssignmentServiceImpl implements AssignmentService {
     public AssignmentDTO assignTariffAndEmployeeToPosition(AssignmentDTO assignmentDTO, User authenticatedUser) {
         Assignment assignment = assignmentMapper.toEntity(assignmentDTO, employeeRepository, positionRepository,
                 tariffRepository);
+        validateAndSetReferences(assignment, assignmentDTO, authenticatedUser);
         assignment.setCreatedBy(authenticatedUser);
 
         assignment.setStartDate(assignmentDTO.getStartDate());

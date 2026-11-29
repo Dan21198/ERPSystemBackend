@@ -17,6 +17,7 @@ import osu.project.repository.ProjectRepository;
 import osu.user.model.User;
 
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -44,6 +45,7 @@ class PositionServiceImplTest {
         Position position = new Position();
         Project project = new Project();
         project.setId(5L);
+        project.setUsers(Set.of(owner));
 
         when(positionMapper.toEntity(dto)).thenReturn(position);
         when(projectRepository.findById(5L)).thenReturn(Optional.of(project));

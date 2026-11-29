@@ -68,7 +68,8 @@ class ProjectServiceImplTest {
 
         Position position = new Position();
         position.setId(2L);
-        when(positionRepository.findById(2L)).thenReturn(Optional.of(position));
+        position.setCreatedBy(owner);
+        when(positionRepository.findByIdAndCreatedBy(2L, owner)).thenReturn(Optional.of(position));
         when(projectRepository.save(project)).thenReturn(project);
         ProjectDTO dto = new ProjectDTO();
         when(projectMapper.toDto(project)).thenReturn(dto);
@@ -82,13 +83,14 @@ class ProjectServiceImplTest {
     void removePositionClearsBothRelationships() {
         Position position = new Position();
         position.setId(2L);
+        position.setCreatedBy(owner);
         Project project = new Project();
         project.setUsers(Set.of(owner));
         project.setPositions(Set.of(position));
         position.setProject(project);
 
         when(projectRepository.findById(1L)).thenReturn(Optional.of(project));
-        when(positionRepository.findById(2L)).thenReturn(Optional.of(position));
+        when(positionRepository.findByIdAndCreatedBy(2L, owner)).thenReturn(Optional.of(position));
         when(projectRepository.save(project)).thenReturn(project);
         when(projectMapper.toDto(project)).thenReturn(new ProjectDTO());
 

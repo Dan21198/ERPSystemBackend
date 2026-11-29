@@ -18,6 +18,7 @@ import osu.assignment.model.Assignment;
 import osu.assignment.model.AssignmentDTO;
 import osu.assignment.repository.AssignmentRepository;
 import osu.assignment.service.AssignmentServiceImpl;
+import osu.employee.model.Employee;
 import osu.employee.repository.EmployeeRepository;
 import osu.exception.BadRequestException;
 import osu.exception.ForbiddenException;
@@ -26,6 +27,7 @@ import osu.position.service.PositionCalculationService;
 import osu.project.service.ProjectFinancialService;
 import osu.position.model.Position;
 import osu.position.repository.PositionRepository;
+import osu.tariff.model.Tariff;
 import osu.tariff.repository.TariffRepository;
 import osu.employee.service.EmployeeSalaryUpdater;
 import osu.user.model.User;
@@ -93,6 +95,20 @@ class AssignmentServiceImplTest {
         testAssignmentDTO.setStartDate(LocalDate.now().minusDays(1));
         testAssignmentDTO.setEndDate(LocalDate.now().plusDays(1));
         testAssignmentDTO.setAllocatedTimePercentage(100);
+        testAssignmentDTO.setEmployeeId(1L);
+        testAssignmentDTO.setPositionId(1L);
+        testAssignmentDTO.setTariffId(1L);
+
+        Employee testEmployee = new Employee();
+        testEmployee.setId(1L);
+        testEmployee.setCreatedBy(testUser);
+        testPosition.setCreatedBy(testUser);
+        Tariff testTariff = new Tariff();
+        testTariff.setId(1L);
+        testTariff.setCreatedBy(testUser);
+        lenient().when(employeeRepository.findByIdAndCreatedBy(1L, testUser)).thenReturn(Optional.of(testEmployee));
+        lenient().when(positionRepository.findByIdAndCreatedBy(1L, testUser)).thenReturn(Optional.of(testPosition));
+        lenient().when(tariffRepository.findByIdAndCreatedBy(1L, testUser)).thenReturn(Optional.of(testTariff));
     }
 
     @Nested
@@ -108,6 +124,16 @@ class AssignmentServiceImplTest {
             assertNotNull(result);
             assertEquals(testAssignmentDTO.getId(), result.getId());
             verify(assignmentRepository).save(testAssignment);
+        }
+
+        @Test
+        void shouldRejectForeignPositionReference() {
+            testAssignmentDTO.setPositionId(99L);
+            when(positionRepository.findByIdAndCreatedBy(99L, testUser)).thenReturn(Optional.empty());
+
+            assertThrows(ForbiddenException.class,
+                    () -> assignmentService.createAssignment(testAssignmentDTO, testUser));
+            verify(assignmentRepository, never()).save(any());
         }
     }
 
@@ -173,6 +199,9 @@ class AssignmentServiceImplTest {
                 testAssignmentDTO.setId(1L);
                 testAssignmentDTO.setStartDate(testAssignment.getStartDate());
                 testAssignmentDTO.setEndDate(testAssignment.getEndDate());
+                testAssignmentDTO.setEmployeeId(1L);
+                testAssignmentDTO.setPositionId(1L);
+                testAssignmentDTO.setTariffId(1L);
 
                 // Mock mapper to update entity dates from DTO
                 doAnswer(inv -> {

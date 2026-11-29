@@ -15,6 +15,8 @@ import osu.employee.repository.EmployeeRepository;
 import osu.exception.BadRequestException;
 import osu.exception.ForbiddenException;
 import osu.exception.RecordNotFoundException;
+import osu.position.repository.PositionRepository;
+import osu.tariff.repository.TariffRepository;
 import osu.user.model.User;
 
 import java.util.List;
@@ -28,6 +30,8 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final AssignmentRepository assignmentRepository;
     private final EmployeeMapper employeeMapper;
+    private final PositionRepository positionRepository;
+    private final TariffRepository tariffRepository;
     private final EmployeeSalaryUpdater salaryUpdater;
     private static final Logger logger = LoggerFactory.getLogger(EmployeeServiceImpl.class);
 
@@ -35,10 +39,14 @@ public class EmployeeServiceImpl implements EmployeeService {
     public EmployeeServiceImpl(EmployeeRepository employeeRepository,
                                AssignmentRepository assignmentRepository,
                                EmployeeMapper employeeMapper,
+                               PositionRepository positionRepository,
+                               TariffRepository tariffRepository,
                                EmployeeSalaryUpdater salaryUpdater) {
         this.employeeRepository = employeeRepository;
         this.assignmentRepository = assignmentRepository;
         this.employeeMapper = employeeMapper;
+        this.positionRepository = positionRepository;
+        this.tariffRepository = tariffRepository;
         this.salaryUpdater = salaryUpdater;
     }
 
@@ -112,6 +120,18 @@ public class EmployeeServiceImpl implements EmployeeService {
         return employeeDTO.getAssignments().stream()
                 .map(assignmentDTO -> {
                     Assignment assignment = employeeMapper.toAssignmentEntity(assignmentDTO);
+
+                    if (assignmentDTO.getPositionId() != null) {
+                        assignment.setPosition(positionRepository.findByIdAndCreatedBy(
+                                        assignmentDTO.getPositionId(), authenticatedUser)
+                                .orElseThrow(() -> new ForbiddenException("Position is not owned by the authenticated user")));
+                    }
+                    if (assignmentDTO.getTariffId() != null) {
+                        assignment.setTariff(tariffRepository.findByIdAndCreatedBy(
+                                        assignmentDTO.getTariffId(), authenticatedUser)
+                                .orElseThrow(() -> new ForbiddenException("Tariff is not owned by the authenticated user")));
+                    }
+
                     assignment.setEmployee(employee);
                     assignment.setCreatedBy(authenticatedUser);
 

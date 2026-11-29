@@ -15,6 +15,7 @@ import osu.position.model.PositionDTO;
 import osu.position.repository.PositionRepository;
 import osu.project.model.Project;
 import osu.project.repository.ProjectRepository;
+import osu.exception.ForbiddenException;
 import osu.user.model.User;
 
 import java.util.List;
@@ -48,6 +49,9 @@ public class PositionServiceImpl implements PositionService {
         if (positionDTO.getProjectId() != null) {
             Project project = projectRepository.findById(positionDTO.getProjectId())
                     .orElseThrow(() -> new RecordNotFoundException("Project not found with id: " + positionDTO.getProjectId()));
+            if (project.getUsers() == null || !project.getUsers().contains(authenticatedUser)) {
+                throw new ForbiddenException("Project is not accessible to the authenticated user");
+            }
             position.setProject(project);
         }
 

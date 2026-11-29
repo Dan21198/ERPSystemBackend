@@ -17,6 +17,8 @@ import osu.employee.service.EmployeeServiceImpl;
 import osu.exception.BadRequestException;
 import osu.exception.ForbiddenException;
 import osu.exception.RecordNotFoundException;
+import osu.position.repository.PositionRepository;
+import osu.tariff.repository.TariffRepository;
 import osu.user.model.User;
 
 import java.time.LocalDate;
@@ -32,6 +34,8 @@ class EmployeeServiceImplTest {
     @Mock EmployeeRepository employeeRepository;
     @Mock AssignmentRepository assignmentRepository;
     @Mock EmployeeMapper employeeMapper;
+    @Mock PositionRepository positionRepository;
+    @Mock TariffRepository tariffRepository;
     @Mock EmployeeSalaryUpdater salaryUpdater;
 
     private EmployeeServiceImpl service;
@@ -39,7 +43,8 @@ class EmployeeServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new EmployeeServiceImpl(employeeRepository, assignmentRepository, employeeMapper, salaryUpdater);
+        service = new EmployeeServiceImpl(employeeRepository, assignmentRepository, employeeMapper,
+                positionRepository, tariffRepository, salaryUpdater);
         owner = new User();
         owner.setId(1L);
     }
@@ -91,6 +96,29 @@ class EmployeeServiceImplTest {
         when(employeeMapper.toAssignmentEntity(assignmentDto)).thenReturn(assignment);
 
         assertThrows(BadRequestException.class, () -> service.createEmployee(dto, owner));
+        verify(assignmentRepository, never()).saveAll(anySet());
+    }
+
+    @Test
+    void rejectsForeignPositionInNestedAssignment() {
+        EmployeeDTO dto = new EmployeeDTO();
+        AssignmentDTO assignmentDto = new AssignmentDTO();
+        assignmentDto.setStartDate(LocalDate.now());
+        assignmentDto.setEndDate(LocalDate.now());
+        assignmentDto.setPositionId(99L);
+        dto.setAssignments(Set.of(assignmentDto));
+
+        Employee employee = new Employee();
+        Assignment assignment = new Assignment();
+        assignment.setStartDate(assignmentDto.getStartDate());
+        assignment.setEndDate(assignmentDto.getEndDate());
+
+        when(employeeMapper.toEntity(dto)).thenReturn(employee);
+        when(employeeRepository.save(employee)).thenReturn(employee);
+        when(employeeMapper.toAssignmentEntity(assignmentDto)).thenReturn(assignment);
+        when(positionRepository.findByIdAndCreatedBy(99L, owner)).thenReturn(Optional.empty());
+
+        assertThrows(ForbiddenException.class, () -> service.createEmployee(dto, owner));
         verify(assignmentRepository, never()).saveAll(anySet());
     }
 

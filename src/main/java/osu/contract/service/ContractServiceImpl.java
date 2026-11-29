@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import osu.project.model.Project;
 import osu.project.repository.ProjectRepository;
+import osu.exception.ForbiddenException;
 import osu.user.model.User;
 
 import java.util.List;
@@ -35,6 +36,14 @@ public class ContractServiceImpl implements ContractService {
     @Transactional
     public ContractDTO createContract(ContractDTO contractDTO, User authenticatedUser) {
         Contract contract = contractMapper.toEntity(contractDTO);
+        if (contractDTO.getProjectId() != null) {
+            Project project = projectRepository.findById(contractDTO.getProjectId())
+                    .orElseThrow(() -> new RecordNotFoundException("Project not found"));
+            if (project.getUsers() == null || !project.getUsers().contains(authenticatedUser)) {
+                throw new ForbiddenException("Project is not accessible to the authenticated user");
+            }
+            contract.setProject(project);
+        }
         contract.setCreatedBy(authenticatedUser);
         Contract savedContract = contractRepository.save(contract);
         return contractMapper.toDto(savedContract);
@@ -65,6 +74,9 @@ public class ContractServiceImpl implements ContractService {
         if (contractDTO.getProjectId() != null) {
             Project project = projectRepository.findById(contractDTO.getProjectId())
                     .orElseThrow(() -> new RecordNotFoundException("Project not found"));
+            if (project.getUsers() == null || !project.getUsers().contains(authenticatedUser)) {
+                throw new ForbiddenException("Project is not accessible to the authenticated user");
+            }
             existingContract.setProject(project);
         }
 

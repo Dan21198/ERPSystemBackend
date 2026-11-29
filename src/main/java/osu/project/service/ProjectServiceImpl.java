@@ -22,6 +22,7 @@ import osu.project.repository.ProjectRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import osu.exception.BadRequestException;
+import osu.exception.ForbiddenException;
 import osu.user.model.User;
 
 import java.util.*;
@@ -81,7 +82,7 @@ public class ProjectServiceImpl implements ProjectService {
         validateProjectDates(projectDTO);
 
         projectMapper.updateProjectFromDto(projectDTO, existingProject);
-        fetchAndSetPositions(projectDTO, existingProject);
+        fetchAndSetPositions(projectDTO, existingProject, authenticatedUser);
 
         projectFinancialService.updateTotalAmountSpent(existingProject);
 
@@ -145,7 +146,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     public ProjectDTO addPositionToProject(Long projectId, Long positionId, User authenticatedUser) {
         Project project = getValidatedProject(projectId, authenticatedUser);
-        Position position = getPositionById(positionId);
+        Position position = getPositionById(positionId, authenticatedUser);
 
         project.getPositions().add(position);
         position.setProject(project);
@@ -158,7 +159,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     public ProjectDTO removePositionFromProject(Long projectId, Long positionId, User authenticatedUser) {
         Project project = getValidatedProject(projectId, authenticatedUser);
-        Position position = getPositionById(positionId);
+        Position position = getPositionById(positionId, authenticatedUser);
 
         project.getPositions().remove(position);
         position.setProject(null);
@@ -171,7 +172,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     public ProjectDTO addContractToProject(Long projectId, Long contractId, User authenticatedUser) {
         Project project = getValidatedProject(projectId, authenticatedUser);
-        Contract contract = getContractById(contractId);
+        Contract contract = getContractById(contractId, authenticatedUser);
 
         contract.setProject(project);
         project.getContracts().add(contract);
@@ -188,7 +189,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     public ProjectDTO removeContractFromProject(Long projectId, Long contractId, User authenticatedUser) {
         Project project = getValidatedProject(projectId, authenticatedUser);
-        Contract contract = getContractById(contractId);
+        Contract contract = getContractById(contractId, authenticatedUser);
 
         project.getContracts().remove(contract);
         contract.setProject(null);
@@ -265,20 +266,20 @@ public class ProjectServiceImpl implements ProjectService {
         return project;
     }
 
-    private Position getPositionById(Long positionId) {
-        return positionRepository.findById(positionId)
-                .orElseThrow(() -> new RecordNotFoundException("Position not found with id: " + positionId));
+    private Position getPositionById(Long positionId, User authenticatedUser) {
+        return positionRepository.findByIdAndCreatedBy(positionId, authenticatedUser)
+                .orElseThrow(() -> new ForbiddenException("Position is not owned by the authenticated user"));
     }
 
-    private Contract getContractById(Long contractId) {
-        return contractRepository.findById(contractId)
-                .orElseThrow(() -> new RecordNotFoundException("Contract not found with id: " + contractId));
+    private Contract getContractById(Long contractId, User authenticatedUser) {
+        return contractRepository.findByIdAndCreatedBy(contractId, authenticatedUser)
+                .orElseThrow(() -> new ForbiddenException("Contract is not owned by the authenticated user"));
     }
 
-    private void fetchAndSetPositions(ProjectDTO projectDTO, Project existingProject) {
+    private void fetchAndSetPositions(ProjectDTO projectDTO, Project existingProject, User authenticatedUser) {
         if (projectDTO.getPositions() != null && !projectDTO.getPositions().isEmpty()) {
             Set<Position> newPositions = projectDTO.getPositions().stream()
-                    .map(positionDTO -> positionRepository.findById(positionDTO.getId())
+                    .map(positionDTO -> positionRepository.findByIdAndCreatedBy(positionDTO.getId(), authenticatedUser)
                             .orElseThrow(() -> new RecordNotFoundException(
                                     "Position with ID " + positionDTO.getId() + " not found")))
                     .collect(Collectors.toSet());
