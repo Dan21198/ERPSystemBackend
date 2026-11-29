@@ -3,6 +3,8 @@ package osu.employee.mapper;
 import org.mapstruct.*;
 import osu.assignment.model.Assignment;
 import osu.assignment.model.AssignmentDTO;
+import osu.performanceBonus.model.PerformanceBonus;
+import osu.performanceBonus.model.PerformanceBonusDTO;
 import osu.employee.model.Employee;
 import osu.employee.model.EmployeeDTO;
 import osu.employee.service.SalaryCalculator;
@@ -24,12 +26,14 @@ public interface EmployeeMapper {
 
     @Mapping(target = "assignments", ignore = true)
     @Mapping(target = "grossSalary", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     Employee toEntity(EmployeeDTO employeeDTO);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "assignments", ignore = true)
     @Mapping(target = "contractAboutToExpire", ignore = true)
     @Mapping(target = "grossSalary", ignore = true) // Salary will be calculated by service layer
+    @Mapping(target = "createdBy", ignore = true)
     void updateEmployeeFromDto(EmployeeDTO employeeDTO, @MappingTarget Employee employee);
 
     @Named("mapAssignmentsToDTOs")
@@ -77,6 +81,9 @@ public interface EmployeeMapper {
                 .sum();
     }
 
+    @Mapping(target = "assignmentId", ignore = true)
+    PerformanceBonusDTO toPerformanceBonusDto(PerformanceBonus bonus);
+
     @Mapping(source = "employee.id", target = "employeeId")
     @Mapping(source = "position.id", target = "positionId")
     @Mapping(source = "tariff.id", target = "tariffId")
@@ -85,5 +92,8 @@ public interface EmployeeMapper {
     @Mapping(source = "employeeId", target = "employee.id")
     @Mapping(source = "positionId", target = "position.id")
     @Mapping(source = "tariffId", target = "tariff.id")
+    @Mapping(target = "positionName", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "performanceBonuses", ignore = true)
     Assignment toAssignmentEntity(AssignmentDTO assignmentDTO);
 }

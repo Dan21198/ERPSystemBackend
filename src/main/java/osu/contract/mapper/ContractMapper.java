@@ -9,12 +9,14 @@ import osu.project.model.Project;
 public interface ContractMapper {
 
     @Mapping(source = "projectId", target = "project", qualifiedByName = "projectIdToProject")
+    @Mapping(target = "createdBy", ignore = true)
     Contract toEntity(ContractDTO contractDTO);
 
     @Mapping(source = "project.id", target = "projectId")
     ContractDTO toDto(Contract contract);
 
     @Mapping(source = "projectId", target = "project", qualifiedByName = "projectIdToProject")
+    @Mapping(target = "createdBy", ignore = true)
     void toEntity(ContractDTO contractDTO, @MappingTarget Contract contract);
 
     @Named("projectIdToProject")

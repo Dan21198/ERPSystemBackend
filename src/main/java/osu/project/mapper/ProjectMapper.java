@@ -15,9 +15,13 @@ public interface ProjectMapper {
     @Mapping(target = "totalAmountSpent", expression = "java(calculateTotalAmountSpent(project))")
     ProjectDTO toDto(Project project);
 
+    @Mapping(target = "users", ignore = true)
+    @Mapping(target = "contracts", ignore = true)
     Project toEntity(ProjectDTO projectDTO);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "users", ignore = true)
+    @Mapping(target = "contracts", ignore = true)
     void updateProjectFromDto(ProjectDTO projectDTO, @MappingTarget Project project);
 
     @Mapping(source = "id", target = "projectId")

@@ -9,6 +9,8 @@ import osu.position.model.Position;
 import osu.position.repository.PositionRepository;
 import osu.tariff.model.Tariff;
 import osu.tariff.repository.TariffRepository;
+import osu.performanceBonus.model.PerformanceBonus;
+import osu.performanceBonus.model.PerformanceBonusDTO;
 
 @Mapper(componentModel = "spring",
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
@@ -19,6 +21,8 @@ public interface AssignmentMapper {
     @Mapping(source = "positionId", target = "position", qualifiedByName = "mapPosition")
     @Mapping(source = "tariffId", target = "tariff", qualifiedByName = "mapTariff")
     @Mapping(target = "performanceBonuses", ignore = true)
+    @Mapping(target = "positionName", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     Assignment toEntity(AssignmentDTO dto);
 
     default Assignment toEntity(AssignmentDTO dto, EmployeeRepository employeeRepository,
@@ -28,10 +32,14 @@ public interface AssignmentMapper {
         return assignment;
     }
 
+    @Mapping(target = "assignmentId", ignore = true)
+    PerformanceBonusDTO toPerformanceBonusDto(PerformanceBonus bonus);
+
     @Mapping(source = "employee.id", target = "employeeId")
     @Mapping(source = "position.id", target = "positionId")
     @Mapping(source = "tariff.id", target = "tariffId")
     @Mapping(source = "performanceBonuses", target = "performanceBonuses")
+    @Mapping(target = "performanceBonuses.assignmentId", ignore = true)
     AssignmentDTO toDTO(Assignment assignment);
 
     @AfterMapping
@@ -47,6 +55,8 @@ public interface AssignmentMapper {
     @Mapping(source = "positionId", target = "position", qualifiedByName = "mapPosition")
     @Mapping(source = "tariffId", target = "tariff", qualifiedByName = "mapTariff")
     @Mapping(target = "performanceBonuses", ignore = true)
+    @Mapping(target = "positionName", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     void updateEntityFromDTO(AssignmentDTO dto, @MappingTarget Assignment entity);
 
     @AfterMapping

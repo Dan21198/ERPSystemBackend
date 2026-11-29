@@ -13,11 +13,13 @@ public interface PerformanceBonusMapper {
 
     @Mapping(target = "assignment", ignore = true)
     @Mapping(target = "assignment.id", source = "assignmentId")
+    @Mapping(target = "createdBy", ignore = true)
     PerformanceBonus toEntity(PerformanceBonusDTO bonusDTO);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "assignment", ignore = true)
     @Mapping(target = "assignment.id", source = "assignmentId")
+    @Mapping(target = "createdBy", ignore = true)
     void updateBonusFromDto(PerformanceBonusDTO bonusDTO, @MappingTarget PerformanceBonus bonus);
 
 }

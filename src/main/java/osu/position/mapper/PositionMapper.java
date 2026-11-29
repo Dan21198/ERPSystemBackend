@@ -12,6 +12,8 @@ public interface PositionMapper {
 
     @Mapping(target = "projectId", source = "project.id")
     @Mapping(target = "totalAmountSpent", source = "totalAmountSpent")
+    @Mapping(target = "durationInMonths", ignore = true)
+    @Mapping(target = "fte", ignore = true)
     PositionDTO toDto(Position position, @Context PositionCalculationService calculationService);
 
     @Mapping(target = "isOverAllowedSpentAmount", source = "isOverAllowedSpentAmount")
@@ -22,12 +24,16 @@ public interface PositionMapper {
     @Mapping(target = "project", ignore = true)
     @Mapping(target = "totalAmountSpent", ignore = true)
     @Mapping(target = "isOverAllowedSpentAmount", ignore = true)
+    @Mapping(target = "assignments", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     Position toEntity(PositionDTO positionDTO);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "project", ignore = true)
     @Mapping(target = "totalAmountSpent", ignore = true)
     @Mapping(target = "isOverAllowedSpentAmount", ignore = true)
+    @Mapping(target = "assignments", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     void updateEntityFromDto(PositionDTO positionDTO, @MappingTarget Position position);
 
     @AfterMapping

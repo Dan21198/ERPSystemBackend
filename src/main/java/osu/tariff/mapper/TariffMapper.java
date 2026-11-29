@@ -11,8 +11,12 @@ import osu.tariff.model.TariffDTO;
 public interface TariffMapper {
     TariffDTO toDto(Tariff tariff);
 
+    @Mapping(target = "assignments", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     Tariff toEntity(TariffDTO tariffDTO);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "assignments", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     void updateTariffFromDto(TariffDTO tariffDTO, @MappingTarget Tariff existingTariff);
 }
