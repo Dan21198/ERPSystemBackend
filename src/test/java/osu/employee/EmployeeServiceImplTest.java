@@ -14,6 +14,8 @@ import osu.employee.model.EmployeeDTO;
 import osu.employee.repository.EmployeeRepository;
 import osu.employee.service.EmployeeSalaryUpdater;
 import osu.employee.service.EmployeeServiceImpl;
+import osu.exception.BadRequestException;
+import osu.exception.ForbiddenException;
 import osu.exception.RecordNotFoundException;
 import osu.user.model.User;
 
@@ -88,7 +90,7 @@ class EmployeeServiceImplTest {
         when(employeeRepository.save(employee)).thenReturn(employee);
         when(employeeMapper.toAssignmentEntity(assignmentDto)).thenReturn(assignment);
 
-        assertThrows(IllegalArgumentException.class, () -> service.createEmployee(dto, owner));
+        assertThrows(BadRequestException.class, () -> service.createEmployee(dto, owner));
         verify(assignmentRepository, never()).saveAll(anySet());
     }
 
@@ -98,12 +100,12 @@ class EmployeeServiceImplTest {
         employee.setCreatedBy(owner);
         when(employeeRepository.findById(10L)).thenReturn(Optional.of(employee));
 
-        assertThrows(SecurityException.class, () -> service.getEmployee(10L, new User()));
+        assertThrows(ForbiddenException.class, () -> service.getEmployee(10L, new User()));
     }
 
     @Test
     void findEmployeesRequiresANameFilter() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(BadRequestException.class,
                 () -> service.findEmployeesByName(null, null, owner));
     }
 

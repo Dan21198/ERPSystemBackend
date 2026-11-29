@@ -65,7 +65,7 @@ class ContractServiceImplTest {
     @Test
     void updateRejectsUnauthorizedContract() {
         when(repository.findByIdAndCreatedBy(1L, owner)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class,
+        assertThrows(RecordNotFoundException.class,
                 () -> service.updateContract(1L, new ContractDTO(), owner));
     }
 }

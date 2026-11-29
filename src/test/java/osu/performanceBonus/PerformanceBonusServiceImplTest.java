@@ -15,6 +15,8 @@ import osu.performanceBonus.repository.PerformanceBonusRepository;
 import osu.performanceBonus.service.PerformanceBonusServiceImpl;
 import osu.position.model.Position;
 import osu.position.repository.PositionRepository;
+import osu.exception.BadRequestException;
+import osu.exception.ConflictException;
 import osu.position.service.PositionCalculationService;
 import osu.user.model.User;
 
@@ -78,7 +80,7 @@ class PerformanceBonusServiceImplTest {
         when(assignmentRepository.findById(10L)).thenReturn(Optional.of(assignment));
         when(bonusRepository.findById(20L)).thenReturn(Optional.of(bonus));
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(BadRequestException.class,
                 () -> service.activateBonus(10L, 20L, owner));
         verify(bonusRepository, never()).save(any());
     }
@@ -112,7 +114,7 @@ class PerformanceBonusServiceImplTest {
         when(assignmentRepository.findById(10L)).thenReturn(Optional.of(assignment));
         when(bonusRepository.findById(20L)).thenReturn(Optional.of(bonus));
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ConflictException.class,
                 () -> service.removeBonus(10L, 20L, owner));
     }
 }

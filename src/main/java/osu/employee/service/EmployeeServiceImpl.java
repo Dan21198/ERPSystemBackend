@@ -12,6 +12,8 @@ import osu.employee.model.Employee;
 import osu.employee.model.EmployeeDTO;
 import osu.employee.mapper.EmployeeMapper;
 import osu.employee.repository.EmployeeRepository;
+import osu.exception.BadRequestException;
+import osu.exception.ForbiddenException;
 import osu.exception.RecordNotFoundException;
 import osu.user.model.User;
 
@@ -66,7 +68,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .orElseThrow(() -> new RecordNotFoundException("Employee not found"));
 
         if (!Objects.equals(employee.getCreatedBy().getId(), authenticatedUser.getId())) {
-            throw new SecurityException("Unauthorized access to employee data");
+            throw new ForbiddenException("Unauthorized access to employee data");
         }
 
         return employeeMapper.toDto(employee);
@@ -88,7 +90,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .orElseThrow(() -> new RecordNotFoundException("Employee not found"));
 
         if (!existingEmployee.getCreatedBy().equals(authenticatedUser)) {
-            throw new SecurityException("You don't have permission to update this employee");
+            throw new ForbiddenException("You don't have permission to update this employee");
         }
 
         employeeMapper.updateEmployeeFromDto(employeeDTO, existingEmployee);
@@ -125,7 +127,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .orElseThrow(() -> new RecordNotFoundException("Employee not found"));
 
         if (!employee.getCreatedBy().equals(authenticatedUser)) {
-            throw new SecurityException("You don't have permission to delete this employee");
+            throw new ForbiddenException("You don't have permission to delete this employee");
         }
 
         employeeRepository.deleteById(personalNumber);
@@ -134,7 +136,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public List<EmployeeDTO> findEmployeesByName(String firstName, String lastName, User authenticatedUser) {
         if (firstName == null && lastName == null) {
-            throw new IllegalArgumentException("At least one of firstName or lastName must be provided.");
+            throw new BadRequestException("At least one of firstName or lastName must be provided.");
         }
 
         List<Employee> employees = employeeRepository

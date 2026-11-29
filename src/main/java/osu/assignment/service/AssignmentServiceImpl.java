@@ -12,6 +12,7 @@ import osu.assignment.repository.AssignmentRepository;
 import osu.employee.repository.EmployeeRepository;
 import osu.employee.model.Employee;
 import osu.employee.service.EmployeeSalaryUpdater;
+import osu.exception.ForbiddenException;
 import osu.exception.RecordNotFoundException;
 import osu.position.model.Position;
 import osu.position.repository.PositionRepository;
@@ -77,7 +78,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .orElseThrow(() -> new RecordNotFoundException("Assignment not found"));
 
         if (!existingAssignment.getCreatedBy().equals(authenticatedUser)) {
-            throw new SecurityException("You can only update assignments you created");
+            throw new ForbiddenException("You can only update assignments you created");
         }
 
         assignmentMapper.updateEntityFromDTO(assignmentDTO, existingAssignment);
@@ -104,7 +105,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .orElseThrow(() -> new RecordNotFoundException("Assignment not found"));
 
         if (!assignment.getCreatedBy().equals(authenticatedUser)) {
-            throw new SecurityException("You can only delete assignments you created");
+            throw new ForbiddenException("You can only delete assignments you created");
         }
 
         Employee deletedEmployee = assignment.getEmployee();
@@ -123,7 +124,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .orElseThrow(() -> new RecordNotFoundException("Assignment not found"));
 
         if (!Objects.equals(assignment.getCreatedBy().getId(), authenticatedUser.getId())) {
-            throw new SecurityException("You can only view assignments you created");
+            throw new ForbiddenException("You can only view assignments you created");
         }
 
         return assignmentMapper.toDTO(assignment);
@@ -163,10 +164,10 @@ public class AssignmentServiceImpl implements AssignmentService {
         Hibernate.initialize(managedUser.getProjects());
 
         Assignment assignment = assignmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assignment not found"));
+                .orElseThrow(() -> new RecordNotFoundException("Assignment not found"));
 
         if (!assignment.getCreatedBy().equals(managedUser)) {
-            throw new SecurityException("You can only deactivate assignments you created");
+            throw new ForbiddenException("You can only deactivate assignments you created");
         }
 
         assignment.setEndDate(LocalDate.now());

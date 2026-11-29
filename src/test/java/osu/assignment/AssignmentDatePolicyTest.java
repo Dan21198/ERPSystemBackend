@@ -3,6 +3,8 @@ package osu.assignment;
 import org.junit.jupiter.api.Test;
 import osu.assignment.model.Assignment;
 import osu.assignment.service.AssignmentDatePolicy;
+import osu.exception.BadRequestException;
+import osu.exception.BadRequestException;
 
 import java.time.LocalDate;
 
@@ -11,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class AssignmentDatePolicyTest {
     @Test
     void rejectsMissingDatesAndReversedRange() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(BadRequestException.class,
                 () -> AssignmentDatePolicy.validate(null, LocalDate.now()));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(BadRequestException.class,
                 () -> AssignmentDatePolicy.validate(LocalDate.now().plusDays(1), LocalDate.now()));
     }
 

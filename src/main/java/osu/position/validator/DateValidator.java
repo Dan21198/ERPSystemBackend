@@ -4,6 +4,8 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
 import java.lang.reflect.Field;
+import osu.exception.BadRequestException;
+
 import java.time.LocalDate;
 
 public class DateValidator implements ConstraintValidator<DateConstraint, Object> {
@@ -38,7 +40,7 @@ public class DateValidator implements ConstraintValidator<DateConstraint, Object
 
             return true;
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            throw new RuntimeException("Failed to validate date range", e);
+            throw new BadRequestException("Failed to validate date range");
         }
     }
 }

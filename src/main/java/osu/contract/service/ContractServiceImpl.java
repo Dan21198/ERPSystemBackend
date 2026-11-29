@@ -1,8 +1,6 @@
 package osu.contract.service;
 
 import jakarta.transaction.Transactional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import osu.contract.mapper.ContractMapper;
 import osu.contract.model.Contract;
 import osu.contract.model.ContractDTO;
@@ -23,7 +21,6 @@ public class ContractServiceImpl implements ContractService {
     private final ContractRepository contractRepository;
     private final ContractMapper contractMapper;
     private final ProjectRepository projectRepository;
-    private static final Logger logger = LoggerFactory.getLogger(ContractServiceImpl.class);
 
     @Autowired
     public ContractServiceImpl(ContractRepository contractRepository, ContractMapper contractMapper,
@@ -60,24 +57,19 @@ public class ContractServiceImpl implements ContractService {
     @Override
     @Transactional
     public ContractDTO updateContract(Long id, ContractDTO contractDTO, User authenticatedUser) {
-        try {
-            Contract existingContract = contractRepository.findByIdAndCreatedBy(id, authenticatedUser)
-                    .orElseThrow(() -> new RecordNotFoundException("Contract not found or unauthorized"));
+        Contract existingContract = contractRepository.findByIdAndCreatedBy(id, authenticatedUser)
+                .orElseThrow(() -> new RecordNotFoundException("Contract not found or unauthorized"));
 
-            contractMapper.toEntity(contractDTO, existingContract);
+        contractMapper.toEntity(contractDTO, existingContract);
 
-            if (contractDTO.getProjectId() != null) {
-                Project project = projectRepository.findById(Long.valueOf(contractDTO.getProjectId()))
-                        .orElseThrow(() -> new RecordNotFoundException("Project not found"));
-                existingContract.setProject(project);
-            }
-
-            Contract updatedContract = contractRepository.save(existingContract);
-            return contractMapper.toDto(updatedContract);
-        } catch (Exception e) {
-            logger.error("Error updating contract", e);
-            throw new RuntimeException("Failed to update contract", e);
+        if (contractDTO.getProjectId() != null) {
+            Project project = projectRepository.findById(contractDTO.getProjectId())
+                    .orElseThrow(() -> new RecordNotFoundException("Project not found"));
+            existingContract.setProject(project);
         }
+
+        Contract updatedContract = contractRepository.save(existingContract);
+        return contractMapper.toDto(updatedContract);
     }
 
     @Override

@@ -10,6 +10,9 @@ import osu.performanceBonus.model.PerformanceBonus;
 import osu.performanceBonus.model.PerformanceBonusDTO;
 import osu.performanceBonus.mapper.PerformanceBonusMapper;
 import osu.performanceBonus.repository.PerformanceBonusRepository;
+import osu.exception.BadRequestException;
+import osu.exception.ConflictException;
+import osu.exception.ForbiddenException;
 import osu.exception.RecordNotFoundException;
 import osu.position.repository.PositionRepository;
 import osu.position.service.PositionCalculationService;
@@ -71,11 +74,11 @@ public class PerformanceBonusServiceImpl implements PerformanceBonusService {
                 .orElseThrow(() -> new RecordNotFoundException("Bonus not found"));
 
         if (!bonus.getAssignment().getId().equals(assignmentId)) {
-            throw new IllegalArgumentException("Bonus does not belong to assignment");
+            throw new ConflictException("Bonus does not belong to assignment");
         }
 
         if (!bonus.getCreatedBy().equals(authenticatedUser)) {
-            throw new SecurityException("You can only delete bonuses you created");
+            throw new ForbiddenException("You can only delete bonuses you created");
         }
 
         performanceBonusRepository.delete(bonus);
@@ -94,7 +97,7 @@ public class PerformanceBonusServiceImpl implements PerformanceBonusService {
                 .orElseThrow(() -> new RecordNotFoundException("Bonus not found"));
 
         if (!existingBonus.getCreatedBy().equals(authenticatedUser)) {
-            throw new SecurityException("You can only update bonuses you created");
+            throw new ForbiddenException("You can only update bonuses you created");
         }
 
         performanceBonusMapper.updateBonusFromDto(bonusDTO, existingBonus);
@@ -151,7 +154,7 @@ public class PerformanceBonusServiceImpl implements PerformanceBonusService {
                 .orElseThrow(() -> new RecordNotFoundException("Performance bonus not found"));
 
         if (!bonus.getAssignment().getId().equals(assignmentId)) {
-            throw new IllegalArgumentException("Performance bonus does not belong to the specified assignment");
+            throw new ConflictException("Performance bonus does not belong to the specified assignment");
         }
 
         return bonus;
@@ -160,13 +163,13 @@ public class PerformanceBonusServiceImpl implements PerformanceBonusService {
     private void validateEligibilityDate(PerformanceBonus bonus) {
         if (bonus.getPerformanceBonusEligibilityDate() != null &&
                 LocalDate.now().isAfter(bonus.getPerformanceBonusEligibilityDate())) {
-            throw new IllegalArgumentException("Cannot activate bonus with eligibility date in the past");
+            throw new BadRequestException("Cannot activate bonus with eligibility date in the past");
         }
     }
 
     private void verifyAssignmentAccess(Assignment assignment, User authenticatedUser) {
         if (!assignment.getCreatedBy().getId().equals(authenticatedUser.getId())) {
-            throw new SecurityException("You don't have access to this assignment");
+            throw new ForbiddenException("You don't have access to this assignment");
         }
     }
 

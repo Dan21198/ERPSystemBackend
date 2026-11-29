@@ -9,7 +9,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import osu.auth.model.LoginResponse;
 import osu.auth.model.LoginUserDto;
 import osu.auth.model.RegisterUserDto;
 import osu.auth.service.AuthenticationServiceImpl;
@@ -87,7 +86,7 @@ class AuthenticationServiceImplTest {
         doThrow(new BadCredentialsException("bad")).when(authenticationManager)
                 .authenticate(any(UsernamePasswordAuthenticationToken.class));
 
-        RuntimeException error = assertThrows(RuntimeException.class,
+        BadCredentialsException error = assertThrows(BadCredentialsException.class,
                 () -> service.resetPassword(authenticated, "wrong", "newPassword"));
         assertEquals("Current password is incorrect", error.getMessage());
         verify(userRepository, never()).save(any());

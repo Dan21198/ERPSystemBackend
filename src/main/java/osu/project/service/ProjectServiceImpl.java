@@ -4,8 +4,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.hibernate.Hibernate;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import osu.assignment.model.Assignment;
 import osu.contract.model.Contract;
 import osu.contract.repository.ContractRepository;
@@ -23,6 +21,7 @@ import osu.project.model.ProjectDTO;
 import osu.project.repository.ProjectRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import osu.exception.BadRequestException;
 import osu.user.model.User;
 
 import java.util.*;
@@ -37,7 +36,6 @@ public class ProjectServiceImpl implements ProjectService {
     private final EmployeeMapper employeeMapper;
     private final ContractRepository contractRepository;
     private final ProjectFinancialService projectFinancialService;
-    private static final Logger logger = LoggerFactory.getLogger(ProjectServiceImpl.class);
 
     @Autowired
     public ProjectServiceImpl(ProjectRepository projectRepository, PositionRepository positionRepository,
@@ -82,18 +80,13 @@ public class ProjectServiceImpl implements ProjectService {
 
         validateProjectDates(projectDTO);
 
-        try {
-            projectMapper.updateProjectFromDto(projectDTO, existingProject);
-            fetchAndSetPositions(projectDTO, existingProject);
+        projectMapper.updateProjectFromDto(projectDTO, existingProject);
+        fetchAndSetPositions(projectDTO, existingProject);
 
-            projectFinancialService.updateTotalAmountSpent(existingProject);
+        projectFinancialService.updateTotalAmountSpent(existingProject);
 
-            Project updatedProject = projectRepository.save(existingProject);
-            return projectMapper.toDto(updatedProject);
-        } catch (Exception e) {
-            logger.error("Unexpected error while updating project", e);
-            throw new RuntimeException("Unexpected error updating project", e);
-        }
+        Project updatedProject = projectRepository.save(existingProject);
+        return projectMapper.toDto(updatedProject);
     }
 
     @Override
@@ -296,11 +289,11 @@ public class ProjectServiceImpl implements ProjectService {
     private void validateProjectDates(ProjectDTO projectDTO) {
         if (!Objects.equals(projectDTO.getProjectStatus(), ProjectStatus.SUSTAINABILITY.toString())) {
             if (projectDTO.getProjectStart() == null) {
-                throw new IllegalArgumentException("Project start date is required for status: "
+                throw new BadRequestException("Project start date is required for status: "
                         + projectDTO.getProjectStatus());
             }
             if (projectDTO.getProjectEnd() == null) {
-                throw new IllegalArgumentException("Project end date is required for status: "
+                throw new BadRequestException("Project end date is required for status: "
                         + projectDTO.getProjectStatus());
             }
         }

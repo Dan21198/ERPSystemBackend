@@ -7,6 +7,8 @@ import osu.tariff.mapper.TariffMapper;
 import osu.tariff.model.Tariff;
 import osu.tariff.model.TariffDTO;
 import osu.tariff.repository.TariffRepository;
+import osu.exception.ForbiddenException;
+import osu.exception.RecordNotFoundException;
 import osu.user.model.User;
 
 import java.util.List;
@@ -31,10 +33,10 @@ public class TariffServiceImpl implements TariffService {
     @Transactional
     public TariffDTO updateTariff(Long id, TariffDTO tariffDTO, User authenticatedUser) {
         Tariff existingTariff = tariffRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Tariff not found"));
+                .orElseThrow(() -> new RecordNotFoundException("Tariff not found"));
 
         if (!existingTariff.getCreatedBy().equals(authenticatedUser)) {
-            throw new RuntimeException("Unauthorized to update this tariff");
+            throw new ForbiddenException("Unauthorized to update this tariff");
         }
 
         tariffMapper.updateTariffFromDto(tariffDTO, existingTariff);
@@ -45,10 +47,10 @@ public class TariffServiceImpl implements TariffService {
     @Override
     public void deleteTariff(Long id, User authenticatedUser) {
         Tariff tariff = tariffRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Tariff not found"));
+                .orElseThrow(() -> new RecordNotFoundException("Tariff not found"));
 
         if (!tariff.getCreatedBy().equals(authenticatedUser)) {
-            throw new RuntimeException("Unauthorized to delete this tariff");
+            throw new ForbiddenException("Unauthorized to delete this tariff");
         }
 
         tariffRepository.deleteById(id);
@@ -57,10 +59,10 @@ public class TariffServiceImpl implements TariffService {
     @Override
     public TariffDTO getTariffById(Long id, User authenticatedUser) {
         Tariff tariff = tariffRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Tariff not found"));
+                .orElseThrow(() -> new RecordNotFoundException("Tariff not found"));
 
          if (!tariff.getCreatedBy().equals(authenticatedUser)) {
-             throw new RuntimeException("Unauthorized to view this tariff");
+             throw new ForbiddenException("Unauthorized to view this tariff");
          }
 
         return tariffMapper.toDto(tariff);

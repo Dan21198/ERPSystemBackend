@@ -9,6 +9,7 @@ import osu.position.model.Position;
 import osu.position.repository.PositionRepository;
 import osu.tariff.model.Tariff;
 import osu.tariff.repository.TariffRepository;
+import osu.exception.RecordNotFoundException;
 import osu.performanceBonus.model.PerformanceBonus;
 import osu.performanceBonus.model.PerformanceBonusDTO;
 
@@ -66,19 +67,19 @@ public interface AssignmentMapper {
                                @Context TariffRepository tariffRepository) {
         if (dto.getEmployeeId() != null) {
             Employee employee = employeeRepository.findById(dto.getEmployeeId())
-                    .orElseThrow(() -> new RuntimeException("Employee not found with id: " + dto.getEmployeeId()));
+                    .orElseThrow(() -> new RecordNotFoundException("Employee not found with id: " + dto.getEmployeeId()));
             entity.setEmployee(employee);
         }
 
         if (dto.getPositionId() != null) {
             Position position = positionRepository.findById(dto.getPositionId())
-                    .orElseThrow(() -> new RuntimeException("Position not found with id: " + dto.getPositionId()));
+                    .orElseThrow(() -> new RecordNotFoundException("Position not found with id: " + dto.getPositionId()));
             entity.setPosition(position);
         }
 
         if (dto.getTariffId() != null) {
             Tariff tariff = tariffRepository.findById(dto.getTariffId())
-                    .orElseThrow(() -> new RuntimeException("Tariff not found with id: " + dto.getTariffId()));
+                    .orElseThrow(() -> new RecordNotFoundException("Tariff not found with id: " + dto.getTariffId()));
             entity.setTariff(tariff);
         }
     }

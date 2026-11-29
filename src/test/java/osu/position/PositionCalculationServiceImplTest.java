@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import osu.assignment.model.Assignment;
 import osu.position.model.Position;
 import osu.position.service.PositionCalculationServiceImpl;
-import osu.tariff.model.Tariff;
 
 import java.time.LocalDate;
 import java.util.Set;

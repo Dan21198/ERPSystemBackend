@@ -9,6 +9,8 @@ import osu.auth.model.LoginResponse;
 import osu.auth.model.LoginUserDto;
 import osu.auth.model.RegisterUserDto;
 import osu.user.model.User;
+import osu.exception.BadRequestException;
+import osu.exception.RecordNotFoundException;
 import osu.user.repository.UserRepository;
 
 @Service
@@ -47,17 +49,17 @@ public class AuthenticationServiceImpl implements AuthenticationService{
         );
 
         return userRepository.findByEmail(input.getEmail())
-                .orElseThrow();
+                .orElseThrow(() -> new RecordNotFoundException("User not found"));
     }
 
     public LoginResponse refreshToken(String refreshToken) {
         if (jwtService.isRefreshTokenExpired(refreshToken)) {
-            throw new RuntimeException("Refresh token has expired");
+            throw new BadRequestException("Refresh token has expired");
         }
 
         String email = jwtService.extractUsername(refreshToken);
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new RecordNotFoundException("User not found"));
 
         String newJwtToken = jwtService.generateToken(user);
         String newRefreshToken = jwtService.generateRefreshToken(user);
@@ -76,11 +78,11 @@ public class AuthenticationServiceImpl implements AuthenticationService{
                     new UsernamePasswordAuthenticationToken(authenticatedUser.getUsername(), currentPassword)
             );
         } catch (BadCredentialsException e) {
-            throw new RuntimeException("Current password is incorrect");
+            throw new BadCredentialsException("Current password is incorrect");
         }
 
         User managedUser = userRepository.findByEmail(authenticatedUser.getUsername())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new RecordNotFoundException("User not found"));
 
         managedUser.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(managedUser);

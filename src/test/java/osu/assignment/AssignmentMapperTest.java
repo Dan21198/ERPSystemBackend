@@ -12,6 +12,7 @@ import osu.assignment.mapper.TariffMapperHelper;
 import osu.assignment.model.*;
 import osu.employee.model.Employee;
 import osu.employee.repository.EmployeeRepository;
+import osu.exception.RecordNotFoundException;
 import osu.performanceBonus.model.PerformanceBonus;
 import osu.performanceBonus.model.PerformanceBonusDTO;
 import osu.position.model.Position;
@@ -202,11 +203,11 @@ public class AssignmentMapperTest {
         when(employeeRepository.findById(1L)).thenReturn(Optional.empty());
 
         Assignment emptyEntity = new Assignment();
-        Exception exception = assertThrows(RuntimeException.class, () ->
+        RecordNotFoundException exception = assertThrows(RecordNotFoundException.class, () ->
                 assignmentMapper.afterToEntity(assignmentDTO, emptyEntity, employeeRepository,
                         positionRepository, tariffRepository));
 
-        assertTrue(exception.getMessage().contains("Employee not found"));
+        assertTrue(exception.getReason().contains("Employee not found"));
     }
 
     @Test

@@ -1,5 +1,7 @@
 package osu.assignment.service;
 
+import osu.exception.BadRequestException;
+
 import osu.assignment.model.Assignment;
 
 import java.time.LocalDate;
@@ -10,10 +12,10 @@ public final class AssignmentDatePolicy {
 
     public static void validate(LocalDate startDate, LocalDate endDate) {
         if (startDate == null || endDate == null) {
-            throw new IllegalArgumentException("Assignment start date and end date are required");
+            throw new BadRequestException("Assignment start date and end date are required");
         }
         if (startDate.isAfter(endDate)) {
-            throw new IllegalArgumentException("Assignment start date must not be after end date");
+            throw new BadRequestException("Assignment start date must not be after end date");
         }
     }
 

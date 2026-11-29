@@ -19,6 +19,8 @@ import osu.assignment.model.AssignmentDTO;
 import osu.assignment.repository.AssignmentRepository;
 import osu.assignment.service.AssignmentServiceImpl;
 import osu.employee.repository.EmployeeRepository;
+import osu.exception.BadRequestException;
+import osu.exception.ForbiddenException;
 import osu.exception.RecordNotFoundException;
 import osu.position.service.PositionCalculationService;
 import osu.project.service.ProjectFinancialService;
@@ -149,7 +151,7 @@ class AssignmentServiceImplTest {
             when(assignmentRepository.findById(1L)).thenReturn(Optional.of(testAssignment));
             when(entityManager.merge(testUser)).thenReturn(testUser);
 
-            assertThrows(SecurityException.class,
+            assertThrows(ForbiddenException.class,
                     () -> assignmentService.updateAssignment(1L, testAssignmentDTO, testUser));
         }
 
@@ -216,7 +218,7 @@ class AssignmentServiceImplTest {
                 testAssignmentDTO.setStartDate(null);
                 testAssignmentDTO.setEndDate(null);
 
-                assertThrows(IllegalArgumentException.class,
+                assertThrows(BadRequestException.class,
                         () -> assignmentService.updateAssignment(1L, testAssignmentDTO, testUser));
             }
 
@@ -225,7 +227,7 @@ class AssignmentServiceImplTest {
                 testAssignmentDTO.setStartDate(null);
                 testAssignmentDTO.setEndDate(LocalDate.now().plusDays(1));
 
-                assertThrows(IllegalArgumentException.class,
+                assertThrows(BadRequestException.class,
                         () -> assignmentService.updateAssignment(1L, testAssignmentDTO, testUser));
             }
 
@@ -234,7 +236,7 @@ class AssignmentServiceImplTest {
                 testAssignmentDTO.setStartDate(LocalDate.now().minusDays(1));
                 testAssignmentDTO.setEndDate(null);
 
-                assertThrows(IllegalArgumentException.class,
+                assertThrows(BadRequestException.class,
                         () -> assignmentService.updateAssignment(1L, testAssignmentDTO, testUser));
             }
         }
@@ -255,7 +257,7 @@ class AssignmentServiceImplTest {
         void shouldThrowWhenAssignmentNotFound() {
             when(assignmentRepository.findById(1L)).thenReturn(Optional.empty());
 
-            assertThrows(RuntimeException.class,
+            assertThrows(RecordNotFoundException.class,
                     () -> assignmentService.deleteAssignment(1L, testUser));
         }
 
@@ -266,7 +268,7 @@ class AssignmentServiceImplTest {
             testAssignment.setCreatedBy(otherUser);
             when(assignmentRepository.findById(1L)).thenReturn(Optional.of(testAssignment));
 
-            assertThrows(SecurityException.class,
+            assertThrows(ForbiddenException.class,
                     () -> assignmentService.deleteAssignment(1L, testUser));
         }
     }
@@ -299,7 +301,7 @@ class AssignmentServiceImplTest {
             testAssignment.setCreatedBy(otherUser);
             when(assignmentRepository.findById(1L)).thenReturn(Optional.of(testAssignment));
 
-            assertThrows(SecurityException.class,
+            assertThrows(ForbiddenException.class,
                     () -> assignmentService.getAssignmentById(1L, testUser));
         }
     }
@@ -366,10 +368,10 @@ class AssignmentServiceImplTest {
         void shouldThrowWhenAssignmentNotFound() {
             when(assignmentRepository.findById(999L)).thenReturn(Optional.empty());
 
-            Exception exception = assertThrows(RuntimeException.class,
+            RecordNotFoundException exception = assertThrows(RecordNotFoundException.class,
                     () -> assignmentService.deactivateAssignment(999L, testUser));
 
-            assertEquals("Assignment not found", exception.getMessage());
+            assertEquals("Assignment not found", exception.getReason());
         }
 
         @Test
@@ -379,7 +381,7 @@ class AssignmentServiceImplTest {
             testAssignment.setCreatedBy(otherUser);
             when(assignmentRepository.findById(1L)).thenReturn(Optional.of(testAssignment));
 
-            assertThrows(SecurityException.class,
+            assertThrows(ForbiddenException.class,
                     () -> assignmentService.deactivateAssignment(1L, testUser));
         }
     }

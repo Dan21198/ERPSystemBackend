@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import osu.exception.ForbiddenException;
+import osu.exception.RecordNotFoundException;
 import osu.tariff.mapper.TariffMapper;
 import osu.tariff.model.Tariff;
 import osu.tariff.model.TariffDTO;
@@ -50,7 +52,7 @@ class TariffServiceImplTest {
         tariff.getCreatedBy().setId(2L);
         when(repository.findById(1L)).thenReturn(Optional.of(tariff));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(ForbiddenException.class,
                 () -> service.updateTariff(1L, new TariffDTO(), owner));
     }
 
@@ -68,7 +70,7 @@ class TariffServiceImplTest {
     @Test
     void getRejectsUnknownTariff() {
         when(repository.findById(404L)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class,
+        assertThrows(RecordNotFoundException.class,
                 () -> service.getTariffById(404L, owner));
     }
 }
