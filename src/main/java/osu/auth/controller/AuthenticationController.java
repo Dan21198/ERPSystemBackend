@@ -84,18 +84,14 @@ public class AuthenticationController {
                     )
             )
             @RequestBody Map<String, String> payload) {
-        try {
-            String refreshToken = payload.get("refreshToken");
+        String refreshToken = payload.get("refreshToken");
 
-            if (refreshToken == null || !jwtService.isRefreshToken(refreshToken)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid token type");
-            }
-
-            LoginResponse loginResponse = authenticationService.refreshToken(refreshToken);
-            return ResponseEntity.ok(loginResponse);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        if (refreshToken == null || !jwtService.isRefreshToken(refreshToken)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid token type");
         }
+
+        LoginResponse loginResponse = authenticationService.refreshToken(refreshToken);
+        return ResponseEntity.ok(loginResponse);
     }
 
     @PostMapping("/logout")
