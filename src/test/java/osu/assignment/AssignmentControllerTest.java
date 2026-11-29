@@ -16,6 +16,9 @@ import osu.user.model.User;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -101,15 +104,17 @@ class AssignmentControllerTest {
     @Test
     void getAllAssignments_ShouldReturnAllAssignments() {
         List<AssignmentDTO> assignmentList = Arrays.asList(testAssignmentDTO, new AssignmentDTO());
-        when(assignmentService.getAllAssignments(authenticatedUser)).thenReturn(assignmentList);
+        Page<AssignmentDTO> page = new PageImpl<>(assignmentList);
+        when(assignmentService.getAllAssignments(authenticatedUser, Pageable.unpaged()))
+                .thenReturn(page);
 
-        ResponseEntity<List<AssignmentDTO>> response = assignmentController.getAllAssignments(authenticatedUser);
+        ResponseEntity<Page<AssignmentDTO>> response =
+                assignmentController.getAllAssignments(authenticatedUser, Pageable.unpaged());
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(assignmentList, response.getBody());
-        assertNotNull(response.getBody());
-        assertEquals(2, response.getBody().size());
-        verify(assignmentService).getAllAssignments(authenticatedUser);
+        assertEquals(assignmentList, response.getBody().getContent());
+        assertEquals(2, response.getBody().getContent().size());
+        verify(assignmentService).getAllAssignments(authenticatedUser, Pageable.unpaged());
     }
 
     @Test

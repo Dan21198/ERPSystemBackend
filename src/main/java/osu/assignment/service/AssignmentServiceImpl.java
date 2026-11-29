@@ -27,6 +27,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class AssignmentServiceImpl implements AssignmentService {
@@ -149,6 +151,12 @@ public class AssignmentServiceImpl implements AssignmentService {
         }
 
         return assignmentMapper.toDTO(assignment);
+    }
+
+    @Override
+    public Page<AssignmentDTO> getAllAssignments(User authenticatedUser, Pageable pageable) {
+        return assignmentRepository.findByCreatedBy(authenticatedUser, pageable)
+                .map(assignmentMapper::toDTO);
     }
 
     @Override

@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import osu.employee.service.EmployeeService;
 import osu.employee.model.EmployeeDTO;
 import osu.user.model.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -44,10 +46,10 @@ public class EmployeeController {
 
     @GetMapping
     @Operation(summary = "Gets all employees", description = "Retrieves a list of all employees")
-    public ResponseEntity<List<EmployeeDTO>> getAllEmployees(
-            @AuthenticationPrincipal User authenticatedUser) {
-        List<EmployeeDTO> employees = employeeService.getAllEmployees(authenticatedUser);
-        return ResponseEntity.ok(employees);
+    public ResponseEntity<Page<EmployeeDTO>> getAllEmployees(
+            @AuthenticationPrincipal User authenticatedUser,
+            Pageable pageable) {
+        return ResponseEntity.ok(employeeService.getAllEmployees(authenticatedUser, pageable));
     }
 
     @PutMapping("/{id}")

@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 import osu.user.model.User;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @RestController
 @RequestMapping("/api/v1/assignments")
@@ -56,10 +58,10 @@ public class AssignmentController {
     }
 
     @GetMapping
-    public ResponseEntity<List<AssignmentDTO>> getAllAssignments(
-            @AuthenticationPrincipal User authenticatedUser) {
-        List<AssignmentDTO> assignments = assignmentService.getAllAssignments(authenticatedUser);
-        return ResponseEntity.ok(assignments);
+    public ResponseEntity<Page<AssignmentDTO>> getAllAssignments(
+            @AuthenticationPrincipal User authenticatedUser,
+            Pageable pageable) {
+        return ResponseEntity.ok(assignmentService.getAllAssignments(authenticatedUser, pageable));
     }
 
     @PostMapping("/assign-tariff-and-employee")

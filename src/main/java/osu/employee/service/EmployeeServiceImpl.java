@@ -18,6 +18,8 @@ import osu.exception.RecordNotFoundException;
 import osu.position.repository.PositionRepository;
 import osu.tariff.repository.TariffRepository;
 import osu.user.model.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Objects;
@@ -80,6 +82,12 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
 
         return employeeMapper.toDto(employee);
+    }
+
+    @Override
+    public Page<EmployeeDTO> getAllEmployees(User authenticatedUser, Pageable pageable) {
+        return employeeRepository.findByCreatedBy(authenticatedUser, pageable)
+                .map(employeeMapper::toDto);
     }
 
     @Override
