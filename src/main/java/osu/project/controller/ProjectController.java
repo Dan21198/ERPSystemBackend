@@ -153,8 +153,9 @@ public class ProjectController {
     @Operation(summary = "Gets projects by code",
             description = "Retrieves projects by their project code")
     public ResponseEntity<List<ProjectDTO>> getProjectsByProjectCode(
-            @PathVariable String projectCode) {
-        List<ProjectDTO> projects = projectService.getProjectsByProjectCode(projectCode);
+            @PathVariable String projectCode,
+            @AuthenticationPrincipal User authenticatedUser) {
+        List<ProjectDTO> projects = projectService.getProjectsByProjectCode(projectCode, authenticatedUser);
         return new ResponseEntity<>(projects, HttpStatus.OK);
     }
 
@@ -162,8 +163,9 @@ public class ProjectController {
     @Operation(summary = "Gets projects by name",
             description = "Retrieves projects by their project name")
     public ResponseEntity<List<ProjectDTO>> getProjectsByProjectName(
-            @PathVariable String projectName) {
-        List<ProjectDTO> projects = projectService.getProjectsByProjectName(projectName);
+            @PathVariable String projectName,
+            @AuthenticationPrincipal User authenticatedUser) {
+        List<ProjectDTO> projects = projectService.getProjectsByProjectName(projectName, authenticatedUser);
         return new ResponseEntity<>(projects, HttpStatus.OK);
     }
 
@@ -171,40 +173,45 @@ public class ProjectController {
     @Operation(summary = "Gets projects by status",
             description = "Retrieves projects by their status")
     public ResponseEntity<List<ProjectDTO>> getProjectsByStatus(
-            @PathVariable ProjectStatus status) {
-        List<ProjectDTO> projects = projectService.getProjectsByProjectStatus(status);
+            @PathVariable ProjectStatus status,
+            @AuthenticationPrincipal User authenticatedUser) {
+        List<ProjectDTO> projects = projectService.getProjectsByProjectStatus(status, authenticatedUser);
         return new ResponseEntity<>(projects, HttpStatus.OK);
     }
 
     @GetMapping("/sort/start-date/asc")
     @Operation(summary = "Gets projects sorted by start date (ascending)",
             description = "Retrieves projects sorted by their start date in ascending order")
-    public ResponseEntity<List<ProjectDTO>> getProjectsSortedByStartDateAsc() {
-        List<ProjectDTO> projects = projectService.getAllProjectsOrderedByStartDateAsc();
+    public ResponseEntity<List<ProjectDTO>> getProjectsSortedByStartDateAsc(
+            @AuthenticationPrincipal User authenticatedUser) {
+        List<ProjectDTO> projects = projectService.getAllProjectsOrderedByStartDateAsc(authenticatedUser);
         return new ResponseEntity<>(projects, HttpStatus.OK);
     }
 
     @GetMapping("/sort/start-date/desc")
     @Operation(summary = "Gets projects sorted by start date (descending)",
             description = "Retrieves projects sorted by their start date in descending order")
-    public ResponseEntity<List<ProjectDTO>> getProjectsSortedByStartDateDesc() {
-        List<ProjectDTO> projects = projectService.getAllProjectsOrderedByStartDateDesc();
+    public ResponseEntity<List<ProjectDTO>> getProjectsSortedByStartDateDesc(
+            @AuthenticationPrincipal User authenticatedUser) {
+        List<ProjectDTO> projects = projectService.getAllProjectsOrderedByStartDateDesc(authenticatedUser);
         return new ResponseEntity<>(projects, HttpStatus.OK);
     }
 
     @GetMapping("/sort/end-date/asc")
     @Operation(summary = "Gets projects sorted by end date (ascending)",
             description = "Retrieves projects sorted by their end date in ascending order")
-    public ResponseEntity<List<ProjectDTO>> getProjectsSortedByEndDateAsc() {
-        List<ProjectDTO> projects = projectService.getAllProjectsOrderedByEndDateAsc();
+    public ResponseEntity<List<ProjectDTO>> getProjectsSortedByEndDateAsc(
+            @AuthenticationPrincipal User authenticatedUser) {
+        List<ProjectDTO> projects = projectService.getAllProjectsOrderedByEndDateAsc(authenticatedUser);
         return new ResponseEntity<>(projects, HttpStatus.OK);
     }
 
     @GetMapping("/sort/end-date/desc")
     @Operation(summary = "Gets projects sorted by end date (descending)",
             description = "Retrieves projects sorted by their end date in descending order")
-    public ResponseEntity<List<ProjectDTO>> getProjectsSortedByEndDateDesc() {
-        List<ProjectDTO> projects = projectService.getAllProjectsOrderedByEndDateDesc();
+    public ResponseEntity<List<ProjectDTO>> getProjectsSortedByEndDateDesc(
+            @AuthenticationPrincipal User authenticatedUser) {
+        List<ProjectDTO> projects = projectService.getAllProjectsOrderedByEndDateDesc(authenticatedUser);
         return new ResponseEntity<>(projects, HttpStatus.OK);
     }
 }

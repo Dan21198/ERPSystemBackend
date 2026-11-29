@@ -11,10 +11,10 @@ public final class AssignmentDatePolicy {
     }
 
     public static void validate(LocalDate startDate, LocalDate endDate) {
-        if (startDate == null || endDate == null) {
-            throw new BadRequestException("Assignment start date and end date are required");
+        if (startDate == null) {
+            throw new BadRequestException("Assignment start date is required");
         }
-        if (startDate.isAfter(endDate)) {
+        if (endDate != null && startDate.isAfter(endDate)) {
             throw new BadRequestException("Assignment start date must not be after end date");
         }
     }
@@ -22,7 +22,7 @@ public final class AssignmentDatePolicy {
     public static boolean isActive(LocalDate startDate, LocalDate endDate) {
         validate(startDate, endDate);
         LocalDate today = LocalDate.now();
-        return !today.isBefore(startDate) && !today.isAfter(endDate);
+        return !today.isBefore(startDate) && (endDate == null || !today.isAfter(endDate));
     }
 
     public static void updateActiveStatus(Assignment assignment) {

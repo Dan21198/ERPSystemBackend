@@ -91,6 +91,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional
     public void deleteProject(Long projectId, User authenticatedUser) {
         Project projectToDelete = getValidatedProject(projectId, authenticatedUser);
         projectRepository.delete(projectToDelete);
@@ -201,53 +202,53 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public List<ProjectDTO> getProjectsByProjectCode(String projectCode) {
-        return projectRepository.findByProjectCodeIgnoreCase(projectCode).stream()
+    public List<ProjectDTO> getProjectsByProjectCode(String projectCode, User authenticatedUser) {
+        return projectRepository.findByUsersContainingAndProjectCodeIgnoreCase(authenticatedUser, projectCode).stream()
                 .map(projectMapper::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<ProjectDTO> getProjectsByProjectName(String projectName) {
-        return projectRepository.findByProjectNameIgnoreCaseContaining(projectName).stream()
+    public List<ProjectDTO> getProjectsByProjectName(String projectName, User authenticatedUser) {
+        return projectRepository.findByUsersContainingAndProjectNameIgnoreCaseContaining(authenticatedUser, projectName).stream()
                 .map(projectMapper::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<ProjectDTO> getProjectsByProjectStatus(ProjectStatus projectStatus) {
-        return projectRepository.findByProjectStatus(projectStatus).stream()
+    public List<ProjectDTO> getProjectsByProjectStatus(ProjectStatus projectStatus, User authenticatedUser) {
+        return projectRepository.findByUsersContainingAndProjectStatus(authenticatedUser, projectStatus).stream()
                 .map(projectMapper::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<ProjectDTO> getAllProjectsOrderedByStartDateAsc() {
-        return projectRepository.findAllByOrderByProjectStartAsc()
+    public List<ProjectDTO> getAllProjectsOrderedByStartDateAsc(User authenticatedUser) {
+        return projectRepository.findByUsersContainingOrderByProjectStartAsc(authenticatedUser)
                 .stream()
                 .map(projectMapper::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<ProjectDTO> getAllProjectsOrderedByStartDateDesc() {
-        return projectRepository.findAllByOrderByProjectStartDesc()
+    public List<ProjectDTO> getAllProjectsOrderedByStartDateDesc(User authenticatedUser) {
+        return projectRepository.findByUsersContainingOrderByProjectStartDesc(authenticatedUser)
                 .stream()
                 .map(projectMapper::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<ProjectDTO> getAllProjectsOrderedByEndDateAsc() {
-        return projectRepository.findAllByOrderByProjectEndAsc()
+    public List<ProjectDTO> getAllProjectsOrderedByEndDateAsc(User authenticatedUser) {
+        return projectRepository.findByUsersContainingOrderByProjectEndAsc(authenticatedUser)
                 .stream()
                 .map(projectMapper::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<ProjectDTO> getAllProjectsOrderedByEndDateDesc() {
-        return projectRepository.findAllByOrderByProjectEndDesc()
+    public List<ProjectDTO> getAllProjectsOrderedByEndDateDesc(User authenticatedUser) {
+        return projectRepository.findByUsersContainingOrderByProjectEndDesc(authenticatedUser)
                 .stream()
                 .map(projectMapper::toDto)
                 .collect(Collectors.toList());

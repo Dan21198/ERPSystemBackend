@@ -53,6 +53,9 @@ public class AuthenticationServiceImpl implements AuthenticationService{
     }
 
     public LoginResponse refreshToken(String refreshToken) {
+        if (jwtService.isTokenBlacklisted(refreshToken)) {
+            throw new BadRequestException("Refresh token has been revoked");
+        }
         if (jwtService.isRefreshTokenExpired(refreshToken)) {
             throw new BadRequestException("Refresh token has expired");
         }

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import osu.project.model.Project;
 import osu.project.repository.ProjectRepository;
+import osu.project.service.ProjectFinancialService;
 import osu.exception.ForbiddenException;
 import osu.user.model.User;
 
@@ -22,13 +23,21 @@ public class ContractServiceImpl implements ContractService {
     private final ContractRepository contractRepository;
     private final ContractMapper contractMapper;
     private final ProjectRepository projectRepository;
+    private final ProjectFinancialService projectFinancialService;
 
     @Autowired
     public ContractServiceImpl(ContractRepository contractRepository, ContractMapper contractMapper,
-                               ProjectRepository projectRepository) {
+                               ProjectRepository projectRepository,
+                               ProjectFinancialService projectFinancialService) {
         this.contractRepository = contractRepository;
         this.contractMapper = contractMapper;
         this.projectRepository = projectRepository;
+        this.projectFinancialService = projectFinancialService;
+    }
+
+    public ContractServiceImpl(ContractRepository contractRepository, ContractMapper contractMapper,
+                               ProjectRepository projectRepository) {
+        this(contractRepository, contractMapper, projectRepository, null);
     }
 
 
@@ -46,6 +55,7 @@ public class ContractServiceImpl implements ContractService {
         }
         contract.setCreatedBy(authenticatedUser);
         Contract savedContract = contractRepository.save(contract);
+        recalculateProject(savedContract.getProject());
         return contractMapper.toDto(savedContract);
     }
 
@@ -68,6 +78,7 @@ public class ContractServiceImpl implements ContractService {
     public ContractDTO updateContract(Long id, ContractDTO contractDTO, User authenticatedUser) {
         Contract existingContract = contractRepository.findByIdAndCreatedBy(id, authenticatedUser)
                 .orElseThrow(() -> new RecordNotFoundException("Contract not found or unauthorized"));
+        Project oldProject = existingContract.getProject();
 
         contractMapper.toEntity(contractDTO, existingContract);
 
@@ -78,16 +89,31 @@ public class ContractServiceImpl implements ContractService {
                 throw new ForbiddenException("Project is not accessible to the authenticated user");
             }
             existingContract.setProject(project);
+        } else {
+            existingContract.setProject(null);
         }
 
         Contract updatedContract = contractRepository.save(existingContract);
+        recalculateProject(oldProject);
+        recalculateProject(updatedContract.getProject());
         return contractMapper.toDto(updatedContract);
     }
 
     @Override
+    @Transactional
     public void deleteContract(Long id, User authenticatedUser) {
         Contract contract = contractRepository.findByIdAndCreatedBy(id, authenticatedUser)
                 .orElseThrow(() -> new RecordNotFoundException("Contract not found or unauthorized"));
+        Project project = contract.getProject();
         contractRepository.delete(contract);
+        recalculateProject(project);
+    }
+
+    private void recalculateProject(Project project) {
+        if (project == null || projectFinancialService == null) {
+            return;
+        }
+        projectFinancialService.updateTotalAmountAllocated(project);
+        projectRepository.save(project);
     }
 }

@@ -23,19 +23,19 @@ public interface ProjectService {
 
     List<EmployeeDTO> getAllEmployeesOnProject(Long projectId, User authenticatedUser);
 
-    List<ProjectDTO> getProjectsByProjectCode(String projectCode);
+    List<ProjectDTO> getProjectsByProjectCode(String projectCode, User authenticatedUser);
 
-    List<ProjectDTO> getProjectsByProjectName(String projectName);
+    List<ProjectDTO> getProjectsByProjectName(String projectName, User authenticatedUser);
 
-    List<ProjectDTO> getProjectsByProjectStatus(ProjectStatus projectStatus);
+    List<ProjectDTO> getProjectsByProjectStatus(ProjectStatus projectStatus, User authenticatedUser);
 
-    List<ProjectDTO> getAllProjectsOrderedByStartDateAsc();
+    List<ProjectDTO> getAllProjectsOrderedByStartDateAsc(User authenticatedUser);
 
-    List<ProjectDTO> getAllProjectsOrderedByStartDateDesc();
+    List<ProjectDTO> getAllProjectsOrderedByStartDateDesc(User authenticatedUser);
 
-    List<ProjectDTO> getAllProjectsOrderedByEndDateAsc();
+    List<ProjectDTO> getAllProjectsOrderedByEndDateAsc(User authenticatedUser);
 
-    List<ProjectDTO> getAllProjectsOrderedByEndDateDesc();
+    List<ProjectDTO> getAllProjectsOrderedByEndDateDesc(User authenticatedUser);
 
     ProjectDTO addPositionToProject(Long projectId, Long positionId, User authenticatedUser);
 

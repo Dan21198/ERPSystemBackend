@@ -111,9 +111,9 @@ class ProjectServiceImplTest {
     void projectSearchReturnsMappedResults() {
         Project project = new Project();
         ProjectDTO dto = new ProjectDTO();
-        when(projectRepository.findByProjectCodeIgnoreCase("ABC")).thenReturn(List.of(project));
+        when(projectRepository.findByUsersContainingAndProjectCodeIgnoreCase(owner, "ABC")).thenReturn(List.of(project));
         when(projectMapper.toDto(project)).thenReturn(dto);
 
-        assertEquals(List.of(dto), service.getProjectsByProjectCode("ABC"));
+        assertEquals(List.of(dto), service.getProjectsByProjectCode("ABC", owner));
     }
 }

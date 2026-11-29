@@ -15,6 +15,7 @@ class AssignmentDatePolicyTest {
     void rejectsMissingDatesAndReversedRange() {
         assertThrows(BadRequestException.class,
                 () -> AssignmentDatePolicy.validate(null, LocalDate.now()));
+        assertTrue(AssignmentDatePolicy.isActive(LocalDate.now().minusDays(1), null));
         assertThrows(BadRequestException.class,
                 () -> AssignmentDatePolicy.validate(LocalDate.now().plusDays(1), LocalDate.now()));
     }

@@ -16,6 +16,7 @@ import osu.exception.ForbiddenException;
 import osu.exception.RecordNotFoundException;
 import osu.position.repository.PositionRepository;
 import osu.position.service.PositionCalculationService;
+import osu.project.service.ProjectFinancialService;
 import osu.user.model.User;
 
 import java.time.LocalDate;
@@ -28,6 +29,7 @@ public class PerformanceBonusServiceImpl implements PerformanceBonusService {
     private final EmployeeSalaryUpdater salaryUpdater;
     private final PositionRepository positionRepository;
     private final PositionCalculationService positionCalculationService;
+    private final ProjectFinancialService projectFinancialService;
 
     @Autowired
     public PerformanceBonusServiceImpl(AssignmentRepository assignmentRepository,
@@ -35,13 +37,25 @@ public class PerformanceBonusServiceImpl implements PerformanceBonusService {
                                        PerformanceBonusMapper performanceBonusMapper,
                                        EmployeeSalaryUpdater salaryUpdater,
                                        PositionRepository positionRepository,
-                                       PositionCalculationService positionCalculationService) {
+                                       PositionCalculationService positionCalculationService,
+                                       ProjectFinancialService projectFinancialService) {
         this.assignmentRepository = assignmentRepository;
         this.performanceBonusRepository = performanceBonusRepository;
         this.performanceBonusMapper = performanceBonusMapper;
         this.salaryUpdater = salaryUpdater;
         this.positionRepository = positionRepository;
         this.positionCalculationService = positionCalculationService;
+        this.projectFinancialService = projectFinancialService;
+    }
+
+    public PerformanceBonusServiceImpl(AssignmentRepository assignmentRepository,
+                                       PerformanceBonusRepository performanceBonusRepository,
+                                       PerformanceBonusMapper performanceBonusMapper,
+                                       EmployeeSalaryUpdater salaryUpdater,
+                                       PositionRepository positionRepository,
+                                       PositionCalculationService positionCalculationService) {
+        this(assignmentRepository, performanceBonusRepository, performanceBonusMapper, salaryUpdater,
+                positionRepository, positionCalculationService, null);
     }
 
     @Override
@@ -181,6 +195,9 @@ public class PerformanceBonusServiceImpl implements PerformanceBonusService {
         if (assignment.getPosition() != null) {
             positionCalculationService.updateTotalAmountSpent(assignment.getPosition());
             positionRepository.save(assignment.getPosition());
+            if (assignment.getPosition().getProject() != null && projectFinancialService != null) {
+                projectFinancialService.updateTotalAmountSpent(assignment.getPosition().getProject());
+            }
         }
     }
 }

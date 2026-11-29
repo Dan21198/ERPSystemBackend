@@ -27,4 +27,18 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     List<Project> findByUsersContaining(User user);
 
+    List<Project> findByUsersContainingAndProjectCodeIgnoreCase(User user, String projectCode);
+
+    List<Project> findByUsersContainingAndProjectNameIgnoreCaseContaining(User user, String projectName);
+
+    List<Project> findByUsersContainingAndProjectStatus(User user, ProjectStatus projectStatus);
+
+    List<Project> findByUsersContainingOrderByProjectStartAsc(User user);
+
+    List<Project> findByUsersContainingOrderByProjectStartDesc(User user);
+
+    List<Project> findByUsersContainingOrderByProjectEndAsc(User user);
+
+    List<Project> findByUsersContainingOrderByProjectEndDesc(User user);
+
 }

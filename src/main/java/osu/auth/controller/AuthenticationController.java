@@ -86,7 +86,8 @@ public class AuthenticationController {
             @RequestBody Map<String, String> payload) {
         String refreshToken = payload.get("refreshToken");
 
-        if (refreshToken == null || !jwtService.isRefreshToken(refreshToken)) {
+        if (refreshToken == null || !jwtService.isRefreshToken(refreshToken)
+                || jwtService.isTokenBlacklisted(refreshToken)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid token type");
         }
 
@@ -99,7 +100,8 @@ public class AuthenticationController {
             summary = "Logout user",
             description = "Logs out the user by invalidating the JWT token on the server"
     )
-    public ResponseEntity<Void> logout(@RequestHeader("Authorization") String token) {
+    public ResponseEntity<Void> logout(@RequestHeader("Authorization") String token,
+                                       @RequestBody(required = false) Map<String, String> payload) {
         if (token.startsWith("Bearer ")) {
             token = token.substring(7).trim();
         }
@@ -109,6 +111,9 @@ public class AuthenticationController {
         }
 
         boolean isLoggedOut = tokenBlacklistService.blacklistToken(token);
+        if (payload != null && payload.get("refreshToken") != null) {
+            tokenBlacklistService.blacklistToken(payload.get("refreshToken"));
+        }
         if (isLoggedOut) {
             return ResponseEntity.ok().build();
         }

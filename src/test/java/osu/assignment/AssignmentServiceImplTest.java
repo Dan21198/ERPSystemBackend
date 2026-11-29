@@ -261,12 +261,13 @@ class AssignmentServiceImplTest {
             }
 
             @Test
-            void shouldRejectWhenEndDateNull() {
+            void shouldAllowOpenEndedAssignment() {
                 testAssignmentDTO.setStartDate(LocalDate.now().minusDays(1));
                 testAssignmentDTO.setEndDate(null);
 
-                assertThrows(BadRequestException.class,
-                        () -> assignmentService.updateAssignment(1L, testAssignmentDTO, testUser));
+                assignmentService.updateAssignment(1L, testAssignmentDTO, testUser);
+
+                assertTrue(testAssignment.isActive());
             }
         }
     }

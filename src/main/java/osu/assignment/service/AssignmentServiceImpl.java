@@ -70,6 +70,11 @@ public class AssignmentServiceImpl implements AssignmentService {
         assignment.setCreatedBy(authenticatedUser);
         AssignmentDatePolicy.updateActiveStatus(assignment);
         Assignment createdAssignment = assignmentRepository.save(assignment);
+        entityManager.flush();
+        recalculatePositionAndProject(createdAssignment.getPosition());
+        if (createdAssignment.getEmployee() != null) {
+            salaryUpdater.updateEmployeeSalary(createdAssignment.getEmployee());
+        }
         return assignmentMapper.toDTO(createdAssignment);
     }
 
@@ -81,6 +86,8 @@ public class AssignmentServiceImpl implements AssignmentService {
 
         Assignment existingAssignment = assignmentRepository.findById(id)
                 .orElseThrow(() -> new RecordNotFoundException("Assignment not found"));
+
+        Position oldPosition = existingAssignment.getPosition();
 
         if (!existingAssignment.getCreatedBy().equals(authenticatedUser)) {
             throw new ForbiddenException("You can only update assignments you created");
@@ -96,6 +103,8 @@ public class AssignmentServiceImpl implements AssignmentService {
         if (updatedAssignment.getEmployee() != null) {
             salaryUpdater.updateEmployeeSalary(updatedAssignment.getEmployee());
         }
+        recalculatePositionAndProject(oldPosition);
+        recalculatePositionAndProject(updatedAssignment.getPosition());
 
         return assignmentMapper.toDTO(updatedAssignment);
     }
@@ -138,6 +147,7 @@ public class AssignmentServiceImpl implements AssignmentService {
         if (deletedEmployee != null) {
             salaryUpdater.updateEmployeeSalary(deletedEmployee);
         }
+        recalculatePositionAndProject(assignment.getPosition());
     }
 
     @Override
@@ -205,6 +215,17 @@ public class AssignmentServiceImpl implements AssignmentService {
         return getAssignmentDTO(assignment);
     }
 
+
+    private void recalculatePositionAndProject(Position position) {
+        if (position == null) {
+            return;
+        }
+        positionCalculationService.updateTotalAmountSpent(position);
+        positionRepository.save(position);
+        if (position.getProject() != null) {
+            projectFinancialService.updateTotalAmountSpent(position.getProject());
+        }
+    }
 
     private AssignmentDTO getAssignmentDTO(Assignment assignment) {
         Assignment createdAssignment = assignmentRepository.save(assignment);

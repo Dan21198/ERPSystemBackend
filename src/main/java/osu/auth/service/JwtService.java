@@ -110,6 +110,9 @@ public class JwtService {
     }
 
     public boolean isRefreshToken(String token) {
+        if (isTokenBlacklisted(token)) {
+            return false;
+        }
         try {
             Claims claims = extractAllClaims(token);
             String type = claims.get("type", String.class);
