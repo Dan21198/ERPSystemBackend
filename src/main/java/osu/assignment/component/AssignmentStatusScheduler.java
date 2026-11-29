@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import osu.assignment.repository.AssignmentRepository;
-import java.time.LocalDate;
+import osu.assignment.service.AssignmentDatePolicy;
 
 @Component
 public class AssignmentStatusScheduler {
@@ -19,11 +19,8 @@ public class AssignmentStatusScheduler {
     // Run every day at midnight
     @Scheduled(cron = "0 0 0 * * ?")
     public void updateAssignmentStatuses() {
-        LocalDate now = LocalDate.now();
         assignmentRepository.findAll().forEach(assignment -> {
-            boolean isActive = (assignment.getStartDate() != null && !now.isBefore(assignment.getStartDate())) &&
-                    (assignment.getEndDate() == null || now.isBefore(assignment.getEndDate()));
-            assignment.setActive(isActive);
+            AssignmentDatePolicy.updateActiveStatus(assignment);
             assignmentRepository.save(assignment);
         });
     }

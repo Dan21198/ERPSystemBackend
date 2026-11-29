@@ -9,6 +9,5 @@ public interface AuthenticationService {
     User signup(RegisterUserDto input);
     User authenticate(LoginUserDto input);
     LoginResponse refreshToken(String refreshToken);
-    boolean resetPassword(String email, String currentPassword, String newPassword);
-    void generateAndSendPassword(String email);
+    boolean resetPassword(User authenticatedUser, String currentPassword, String newPassword);
 }

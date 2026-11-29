@@ -10,6 +10,7 @@ import osu.assignment.mapper.AssignmentMapper;
 import osu.assignment.model.Assignment;
 import osu.assignment.repository.AssignmentRepository;
 import osu.employee.repository.EmployeeRepository;
+import osu.employee.model.Employee;
 import osu.employee.service.EmployeeSalaryUpdater;
 import osu.exception.RecordNotFoundException;
 import osu.position.model.Position;
@@ -57,9 +58,11 @@ public class AssignmentServiceImpl implements AssignmentService {
     }
 
     @Override
+    @Transactional
     public AssignmentDTO createAssignment(AssignmentDTO assignmentDTO, User authenticatedUser) {
         Assignment assignment = assignmentMapper.toEntity(assignmentDTO);
         assignment.setCreatedBy(authenticatedUser);
+        AssignmentDatePolicy.updateActiveStatus(assignment);
         Assignment createdAssignment = assignmentRepository.save(assignment);
         return assignmentMapper.toDTO(createdAssignment);
     }
@@ -71,7 +74,7 @@ public class AssignmentServiceImpl implements AssignmentService {
         Hibernate.initialize(managedUser.getProjects());
 
         Assignment existingAssignment = assignmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assignment not found"));
+                .orElseThrow(() -> new RecordNotFoundException("Assignment not found"));
 
         if (!existingAssignment.getCreatedBy().equals(authenticatedUser)) {
             throw new SecurityException("You can only update assignments you created");
@@ -81,6 +84,7 @@ public class AssignmentServiceImpl implements AssignmentService {
         updateActiveStatusBasedOnDates(existingAssignment);
 
         Assignment updatedAssignment = assignmentRepository.save(existingAssignment);
+        entityManager.flush();
 
         if (updatedAssignment.getEmployee() != null) {
             salaryUpdater.updateEmployeeSalary(updatedAssignment.getEmployee());
@@ -90,36 +94,26 @@ public class AssignmentServiceImpl implements AssignmentService {
     }
 
     private void updateActiveStatusBasedOnDates(Assignment existingAssignment) {
-        LocalDate today = LocalDate.now();
-        LocalDate startDate = existingAssignment.getStartDate();
-        LocalDate endDate = existingAssignment.getEndDate();
-
-        boolean isActive = areDatesValid(startDate, endDate) && isDateInRange(today, startDate, endDate);
-        existingAssignment.setActive(isActive);
-    }
-
-    private boolean areDatesValid(LocalDate startDate, LocalDate endDate) {
-        return startDate != null && endDate != null && !startDate.isAfter(endDate);
-    }
-
-    private boolean isDateInRange(LocalDate dateToCheck, LocalDate startDate, LocalDate endDate) {
-        return !dateToCheck.isBefore(startDate) && !dateToCheck.isAfter(endDate);
+        AssignmentDatePolicy.updateActiveStatus(existingAssignment);
     }
 
     @Override
+    @Transactional
     public void deleteAssignment(Long id, User authenticatedUser) {
         Assignment assignment = assignmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Assignment not found"));
+                .orElseThrow(() -> new RecordNotFoundException("Assignment not found"));
 
         if (!assignment.getCreatedBy().equals(authenticatedUser)) {
             throw new SecurityException("You can only delete assignments you created");
         }
 
-        if (assignment.getEmployee() != null) {
-            salaryUpdater.updateEmployeeSalary(assignment.getEmployee());
-        }
+        Employee deletedEmployee = assignment.getEmployee();
+        assignmentRepository.delete(assignment);
+        entityManager.flush();
 
-        assignmentRepository.deleteById(id);
+        if (deletedEmployee != null) {
+            salaryUpdater.updateEmployeeSalary(deletedEmployee);
+        }
     }
 
     @Override
@@ -157,7 +151,7 @@ public class AssignmentServiceImpl implements AssignmentService {
         assignment.setStartDate(assignmentDTO.getStartDate());
         assignment.setEndDate(assignmentDTO.getEndDate());
         assignment.setAllocatedTimePercentage(assignmentDTO.getAllocatedTimePercentage());
-        assignment.setActive(true);
+        AssignmentDatePolicy.updateActiveStatus(assignment);
 
         return getAssignmentDTO(assignment);
     }

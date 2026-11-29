@@ -10,7 +10,6 @@ import osu.auth.model.LoginUserDto;
 import osu.auth.model.RegisterUserDto;
 import osu.user.model.User;
 import osu.user.repository.UserRepository;
-import java.util.Random;
 
 @Service
 public class AuthenticationServiceImpl implements AuthenticationService{
@@ -18,19 +17,14 @@ public class AuthenticationServiceImpl implements AuthenticationService{
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
-    private final EmailService emailService;
-    private static final int PASSWORD_LENGTH = 10;
-    private static final String CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
-    private static final Random random = new Random();
 
 
     public AuthenticationServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                                     AuthenticationManager authenticationManager, JwtService jwtService, EmailService emailService) {
+                                     AuthenticationManager authenticationManager, JwtService jwtService) {
         this.userRepository = userRepository;
         this.authenticationManager = authenticationManager;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
-        this.emailService = emailService;
     }
 
     public User signup(RegisterUserDto input) {
@@ -76,42 +70,19 @@ public class AuthenticationServiceImpl implements AuthenticationService{
     }
 
     @Override
-    public boolean resetPassword(String email, String currentPassword, String newPassword) {
+    public boolean resetPassword(User authenticatedUser, String currentPassword, String newPassword) {
         try {
             authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(email, currentPassword)
+                    new UsernamePasswordAuthenticationToken(authenticatedUser.getUsername(), currentPassword)
             );
         } catch (BadCredentialsException e) {
             throw new RuntimeException("Current password is incorrect");
         }
 
-        User user = userRepository.findByEmail(email)
+        User managedUser = userRepository.findByEmail(authenticatedUser.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        user.setPassword(passwordEncoder.encode(newPassword));
-        userRepository.save(user);
-
+        managedUser.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(managedUser);
         return true;
-    }
-
-    @Override
-    public void generateAndSendPassword(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User with this email does not exist"));
-
-        String generatedPassword = generateRandomPassword();
-        user.setPassword(passwordEncoder.encode(generatedPassword));
-
-        userRepository.save(user);
-        emailService.sendGeneratedPasswordEmail(email, generatedPassword);
-    }
-
-    private String generateRandomPassword() {
-        StringBuilder password = new StringBuilder();
-        for (int i = 0; i < PASSWORD_LENGTH; i++) {
-            int index = random.nextInt(CHARS.length());
-            password.append(CHARS.charAt(index));
-        }
-        return password.toString();
-    }
-}
+    }}

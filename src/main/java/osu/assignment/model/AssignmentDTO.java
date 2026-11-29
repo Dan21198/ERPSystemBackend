@@ -24,8 +24,10 @@ public class AssignmentDTO {
     @NotNull
     private Long tariffId;
 
+    @NotNull
     private LocalDate startDate;
 
+    @NotNull
     private LocalDate endDate;
 
     @NotNull

@@ -22,7 +22,7 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      - ./backend/src/main/resources/db/migration:/flyway/sql
+      - ./src/main/resources/db/migration:/flyway/sql
     environment:
       FLYWAY_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${POSTGRES_DB}
       FLYWAY_USER: ${POSTGRES_USER}
@@ -31,7 +31,7 @@ services:
     command: migrate
 
   backend:
-    build: ./backend
+    build: .
     depends_on:
       - postgres
       - flyway
@@ -55,15 +55,6 @@ services:
       MAIL_PORT: ${MAIL_PORT}
       MAIL_USERNAME: ${MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD}
-
-  frontend:
-    build:
-      context: ./frontend/app
-      dockerfile: ../Dockerfile
-    ports:
-      - "80:80"
-    depends_on:
-      - backend
 
 volumes:
   postgres-data:

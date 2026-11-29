@@ -1,6 +1,7 @@
 package osu.employee.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +58,7 @@ public class EmployeeDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean contractAboutToExpire;
 
+    @Valid
     private Set<AssignmentDTO> assignments;
     private UserDto createdBy;
 }

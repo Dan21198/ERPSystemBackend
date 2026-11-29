@@ -1,9 +1,11 @@
 package osu.assignment.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import osu.assignment.model.AssignmentDTO;
 import osu.assignment.service.AssignmentService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import osu.user.model.User;
@@ -22,16 +24,16 @@ public class AssignmentController {
 
     @PostMapping
     public ResponseEntity<AssignmentDTO> createAssignment(
-            @RequestBody AssignmentDTO assignmentDTO,
+            @Valid @RequestBody AssignmentDTO assignmentDTO,
             @AuthenticationPrincipal User authenticatedUser) {
         AssignmentDTO createdAssignment = assignmentService.createAssignment(assignmentDTO, authenticatedUser);
-        return ResponseEntity.ok(createdAssignment);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdAssignment);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<AssignmentDTO> updateAssignment(
             @PathVariable Long id,
-            @RequestBody AssignmentDTO assignmentDTO,
+            @Valid @RequestBody AssignmentDTO assignmentDTO,
             @AuthenticationPrincipal User authenticatedUser) {
         AssignmentDTO updatedAssignment = assignmentService.updateAssignment(id, assignmentDTO, authenticatedUser);
         return ResponseEntity.ok(updatedAssignment);
@@ -62,10 +64,10 @@ public class AssignmentController {
 
     @PostMapping("/assign-tariff-and-employee")
     public ResponseEntity<AssignmentDTO> assignTariffAndEmployeeToPosition(
-            @RequestBody AssignmentDTO assignmentDTO,
+            @Valid @RequestBody AssignmentDTO assignmentDTO,
             @AuthenticationPrincipal User authenticatedUser) {
         AssignmentDTO createdAssignment = assignmentService.assignTariffAndEmployeeToPosition(assignmentDTO, authenticatedUser);
-        return ResponseEntity.ok(createdAssignment);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdAssignment);
     }
 
     @PutMapping("/{id}/deactivate")

@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import osu.assignment.model.Assignment;
 import osu.assignment.repository.AssignmentRepository;
+import osu.assignment.service.AssignmentDatePolicy;
 import osu.employee.model.Employee;
 import osu.employee.model.EmployeeDTO;
 import osu.employee.mapper.EmployeeMapper;
@@ -47,14 +48,10 @@ public class EmployeeServiceImpl implements EmployeeService {
         Employee savedEmployee = employeeRepository.save(employee);
 
         if (employeeDTO.getAssignments() != null) {
-            Set<Assignment> assignments = employeeDTO.getAssignments().stream()
-                    .map(assignmentDTO -> {
-                        Assignment assignment = employeeMapper.toAssignmentEntity(assignmentDTO);
-                        assignment.setEmployee(savedEmployee);
-                        return assignment;
-                    })
-                    .collect(Collectors.toSet());
+            Set<Assignment> assignments = buildAssignments(employeeDTO, savedEmployee, authenticatedUser);
+            savedEmployee.setAssignments(assignments);
             assignmentRepository.saveAll(assignments);
+            assignmentRepository.flush();
 
             salaryUpdater.updateEmployeeSalary(savedEmployee);
         }
@@ -94,28 +91,32 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new SecurityException("You don't have permission to update this employee");
         }
 
-        try {
-            employeeMapper.updateEmployeeFromDto(employeeDTO, existingEmployee);
+        employeeMapper.updateEmployeeFromDto(employeeDTO, existingEmployee);
 
-            if (employeeDTO.getAssignments() != null) {
-                assignmentRepository.deleteByEmployee(existingEmployee);
+        if (employeeDTO.getAssignments() != null) {
+            assignmentRepository.deleteByEmployee(existingEmployee);
 
-                Set<Assignment> assignments = employeeDTO.getAssignments().stream()
-                        .map(assignmentDTO -> {
-                            Assignment assignment = employeeMapper.toAssignmentEntity(assignmentDTO);
-                            assignment.setEmployee(existingEmployee);
-                            return assignment;
-                        })
-                        .collect(Collectors.toSet());
-                assignmentRepository.saveAll(assignments);
-            }
-
-            salaryUpdater.updateEmployeeSalary(existingEmployee);
-            return employeeMapper.toDto(existingEmployee);
-        } catch (Exception e) {
-            logger.error("Unexpected error while updating employee", e);
-            throw new RuntimeException("Unexpected error updating employee", e);
+            Set<Assignment> assignments = buildAssignments(employeeDTO, existingEmployee, authenticatedUser);
+            existingEmployee.setAssignments(assignments);
+            assignmentRepository.saveAll(assignments);
+            assignmentRepository.flush();
         }
+
+        salaryUpdater.updateEmployeeSalary(existingEmployee);
+        return employeeMapper.toDto(existingEmployee);
+    }
+
+    private Set<Assignment> buildAssignments(EmployeeDTO employeeDTO, Employee employee, User authenticatedUser) {
+        return employeeDTO.getAssignments().stream()
+                .map(assignmentDTO -> {
+                    Assignment assignment = employeeMapper.toAssignmentEntity(assignmentDTO);
+                    assignment.setEmployee(employee);
+                    assignment.setCreatedBy(authenticatedUser);
+
+                    AssignmentDatePolicy.updateActiveStatus(assignment);
+                    return assignment;
+                })
+                .collect(Collectors.toSet());
     }
 
     @Override

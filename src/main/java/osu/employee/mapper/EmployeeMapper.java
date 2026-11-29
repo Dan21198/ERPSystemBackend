@@ -22,12 +22,12 @@ public interface EmployeeMapper {
     @Mapping(target = "contractAboutToExpire", source = "contractAboutToExpire")
     EmployeeDTO toDto(Employee employee);
 
-    @Mapping(target = "assignments", source = "assignments", qualifiedByName = "mapDTOsToAssignments")
+    @Mapping(target = "assignments", ignore = true)
     @Mapping(target = "grossSalary", ignore = true)
     Employee toEntity(EmployeeDTO employeeDTO);
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "assignments", source = "assignments", qualifiedByName = "mapDTOsToAssignments")
+    @Mapping(target = "assignments", ignore = true)
     @Mapping(target = "contractAboutToExpire", ignore = true)
     @Mapping(target = "grossSalary", ignore = true) // Salary will be calculated by service layer
     void updateEmployeeFromDto(EmployeeDTO employeeDTO, @MappingTarget Employee employee);
