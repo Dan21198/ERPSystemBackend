@@ -1,10 +1,10 @@
 package osu.assignment.service;
 
 import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
 import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import osu.assignment.model.AssignmentDTO;
 import osu.assignment.mapper.AssignmentMapper;
 import osu.assignment.model.Assignment;
@@ -151,7 +151,7 @@ public class AssignmentServiceImpl implements AssignmentService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public AssignmentDTO getAssignmentById(Long id, User authenticatedUser) {
         Assignment assignment = assignmentRepository.findById(id)
                 .orElseThrow(() -> new RecordNotFoundException("Assignment not found"));
@@ -164,18 +164,16 @@ public class AssignmentServiceImpl implements AssignmentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<AssignmentDTO> getAllAssignments(User authenticatedUser, Pageable pageable) {
         return assignmentRepository.findByCreatedBy(authenticatedUser, pageable)
                 .map(assignmentMapper::toDTO);
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public List<AssignmentDTO> getAllAssignments(User authenticatedUser) {
-        User managedUser = entityManager.merge(authenticatedUser);
-        Hibernate.initialize(managedUser.getProjects());
-
-        List<Assignment> assignments = assignmentRepository.findByCreatedBy(managedUser);
+        List<Assignment> assignments = assignmentRepository.findByCreatedBy(authenticatedUser);
         return assignments.stream()
                 .map(assignmentMapper::toDTO)
                 .collect(Collectors.toList());

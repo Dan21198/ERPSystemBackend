@@ -5,7 +5,6 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import jakarta.persistence.EntityManager;
-import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -340,8 +339,6 @@ class AssignmentServiceImplTest {
     class GetAllAssignments {
         @Test
         void shouldReturnUserAssignments() {
-            when(entityManager.merge(testUser)).thenReturn(testUser);
-            Hibernate.initialize(testUser.getProjects());
             when(assignmentRepository.findByCreatedBy(testUser)).thenReturn(List.of(testAssignment));
             when(assignmentMapper.toDTO(testAssignment)).thenReturn(testAssignmentDTO);
 

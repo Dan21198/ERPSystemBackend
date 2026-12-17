@@ -1,8 +1,6 @@
 package osu.employee.service;
 
-import jakarta.transaction.Transactional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import osu.assignment.model.Assignment;
@@ -35,7 +33,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final PositionRepository positionRepository;
     private final TariffRepository tariffRepository;
     private final EmployeeSalaryUpdater salaryUpdater;
-    private static final Logger logger = LoggerFactory.getLogger(EmployeeServiceImpl.class);
 
     @Autowired
     public EmployeeServiceImpl(EmployeeRepository employeeRepository,
@@ -72,7 +69,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public EmployeeDTO getEmployee(Long personalNumber, User authenticatedUser) {
         Employee employee = employeeRepository.findById(personalNumber)
                 .orElseThrow(() -> new RecordNotFoundException("Employee not found"));
@@ -85,12 +82,14 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<EmployeeDTO> getAllEmployees(User authenticatedUser, Pageable pageable) {
         return employeeRepository.findByCreatedBy(authenticatedUser, pageable)
                 .map(employeeMapper::toDto);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<EmployeeDTO> getAllEmployees(User authenticatedUser) {
         List<Employee> employees = employeeRepository.findByCreatedBy(authenticatedUser);
 
@@ -150,6 +149,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public void deleteEmployee(Long personalNumber, User authenticatedUser) {
         Employee employee = employeeRepository.findById(personalNumber)
                 .orElseThrow(() -> new RecordNotFoundException("Employee not found"));
@@ -162,6 +162,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<EmployeeDTO> findEmployeesByName(String firstName, String lastName, User authenticatedUser) {
         if (firstName == null && lastName == null) {
             throw new BadRequestException("At least one of firstName or lastName must be provided.");
@@ -180,6 +181,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<EmployeeDTO> getEmployeesSortedBySalary(String order, User authenticatedUser) {
         List<Employee> employees;
         if ("desc".equalsIgnoreCase(order)) {

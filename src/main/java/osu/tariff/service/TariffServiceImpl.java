@@ -1,8 +1,8 @@
 package osu.tariff.service;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import osu.tariff.mapper.TariffMapper;
 import osu.tariff.model.Tariff;
 import osu.tariff.model.TariffDTO;
@@ -22,6 +22,7 @@ public class TariffServiceImpl implements TariffService {
     private final TariffMapper tariffMapper;
 
     @Override
+    @Transactional
     public TariffDTO createTariff(TariffDTO tariffDTO, User authenticatedUser) {
         Tariff tariff = tariffMapper.toEntity(tariffDTO);
         tariff.setCreatedBy(authenticatedUser);
@@ -45,6 +46,7 @@ public class TariffServiceImpl implements TariffService {
     }
 
     @Override
+    @Transactional
     public void deleteTariff(Long id, User authenticatedUser) {
         Tariff tariff = tariffRepository.findById(id)
                 .orElseThrow(() -> new RecordNotFoundException("Tariff not found"));
@@ -57,6 +59,7 @@ public class TariffServiceImpl implements TariffService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public TariffDTO getTariffById(Long id, User authenticatedUser) {
         Tariff tariff = tariffRepository.findById(id)
                 .orElseThrow(() -> new RecordNotFoundException("Tariff not found"));
@@ -69,6 +72,7 @@ public class TariffServiceImpl implements TariffService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TariffDTO> getAllTariffs(User authenticatedUser) {
         List<Tariff> tariffs = tariffRepository.findByCreatedBy(authenticatedUser);
 

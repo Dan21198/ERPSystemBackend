@@ -1,9 +1,9 @@
 package osu.position.service;
 
-import jakarta.transaction.Transactional;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import osu.assignment.model.Assignment;
 import osu.employee.mapper.EmployeeMapper;
 import osu.employee.model.Employee;
@@ -61,12 +61,14 @@ public class PositionServiceImpl implements PositionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<PositionDTO> getPosition(Long id, User authenticatedUser) {
         return positionRepository.findByIdAndCreatedBy(id, authenticatedUser)
                 .map(positionMapper::toDto);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<PositionDTO> getAllPositions(User authenticatedUser) {
         return positionRepository.findByCreatedBy(authenticatedUser).stream()
                 .map(positionMapper::toDto)
@@ -93,6 +95,7 @@ public class PositionServiceImpl implements PositionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<EmployeeDTO> getAllEmployeesOnPosition(Long positionId, User authenticatedUser) {
         Position position = positionRepository.findByIdAndCreatedBy(positionId, authenticatedUser)
                 .orElseThrow(() -> new RecordNotFoundException("Position not found or unauthorized"));

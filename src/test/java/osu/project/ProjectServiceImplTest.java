@@ -108,6 +108,21 @@ class ProjectServiceImplTest {
     }
 
     @Test
+    void getProjectChecksMembershipByUserIdWithoutMergingAuthenticatedUser() {
+        Project project = new Project();
+        project.setUsers(Set.of(owner));
+        ProjectDTO dto = new ProjectDTO();
+        User detachedOwner = new User();
+        detachedOwner.setId(owner.getId());
+
+        when(projectRepository.findById(1L)).thenReturn(Optional.of(project));
+        when(projectMapper.toDto(project)).thenReturn(dto);
+
+        assertSame(dto, service.getProject(1L, detachedOwner).orElseThrow());
+        verify(entityManager, never()).merge(detachedOwner);
+    }
+
+    @Test
     void projectSearchReturnsMappedResults() {
         Project project = new Project();
         ProjectDTO dto = new ProjectDTO();

@@ -20,7 +20,7 @@ public class ProjectFinancialServiceImpl implements ProjectFinancialService {
     private EntityManager entityManager;
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public BigDecimal calculateTotalAmountSpent(Project project) {
         if (project == null) {
             return BigDecimal.ZERO.setScale(2);
@@ -56,7 +56,7 @@ public class ProjectFinancialServiceImpl implements ProjectFinancialService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public BigDecimal calculateTotalAmountAllocated(Project project) {
         if (project == null) {
             return BigDecimal.ZERO.setScale(2);

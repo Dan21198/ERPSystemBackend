@@ -8,13 +8,19 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionCallbackWithoutResult;
 import org.springframework.transaction.support.TransactionTemplate;
 import osu.assignment.model.Assignment;
+import osu.assignment.model.AssignmentDTO;
 import osu.assignment.repository.AssignmentRepository;
+import osu.employee.model.EmployeeDTO;
 import osu.employee.model.Employee;
 import osu.employee.repository.EmployeeRepository;
+import osu.employee.service.EmployeeService;
+import osu.exception.BadRequestException;
 import osu.user.model.User;
 import osu.user.repository.UserRepository;
 
+import java.time.LocalDate;
 import java.util.Date;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -40,6 +46,7 @@ class CrossResourceRollbackIntegrationTest {
     @Autowired private UserRepository userRepository;
     @Autowired private EmployeeRepository employeeRepository;
     @Autowired private AssignmentRepository assignmentRepository;
+    @Autowired private EmployeeService employeeService;
 
     @Test
     void employeeAndAssignmentRollBackTogetherWhenSecondWriteFails() {
@@ -74,6 +81,35 @@ class CrossResourceRollbackIntegrationTest {
                 throw new RuntimeException("Simulated cross-resource write failure");
             }
         }));
+
+        assertEquals(employeesBefore, employeeRepository.count());
+        assertEquals(assignmentsBefore, assignmentRepository.count());
+    }
+
+    @Test
+    void employeeServiceRollsBackEmployeeWhenNestedAssignmentIsInvalid() {
+        User user = new User();
+        user.setEmail("service-rollback@example.com");
+        user.setPassword("hash");
+        user.setRole("USER");
+        user.setIsActive(true);
+        User authenticatedUser = userRepository.save(user);
+
+        long employeesBefore = employeeRepository.count();
+        long assignmentsBefore = assignmentRepository.count();
+        EmployeeDTO employeeDTO = new EmployeeDTO();
+        employeeDTO.setFirstName("Service");
+        employeeDTO.setLastName("Rollback");
+        employeeDTO.setContractStart(new Date());
+        employeeDTO.setWorkloadPercentage(100.0);
+
+        AssignmentDTO assignmentDTO = new AssignmentDTO();
+        assignmentDTO.setStartDate(LocalDate.now().plusDays(1));
+        assignmentDTO.setEndDate(LocalDate.now());
+        employeeDTO.setAssignments(Set.of(assignmentDTO));
+
+        assertThrows(BadRequestException.class,
+                () -> employeeService.createEmployee(employeeDTO, authenticatedUser));
 
         assertEquals(employeesBefore, employeeRepository.count());
         assertEquals(assignmentsBefore, assignmentRepository.count());

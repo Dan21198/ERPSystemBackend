@@ -5,6 +5,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import osu.auth.model.LoginResponse;
 import osu.auth.model.LoginUserDto;
 import osu.auth.model.RegisterUserDto;
@@ -29,6 +30,7 @@ public class AuthenticationServiceImpl implements AuthenticationService{
         this.jwtService = jwtService;
     }
 
+    @Transactional
     public User signup(RegisterUserDto input) {
         User user = new User()
                 .setEmail(input.getEmail())
@@ -40,6 +42,7 @@ public class AuthenticationServiceImpl implements AuthenticationService{
     }
 
 
+    @Transactional(readOnly = true)
     public User authenticate(LoginUserDto input) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
@@ -52,6 +55,7 @@ public class AuthenticationServiceImpl implements AuthenticationService{
                 .orElseThrow(() -> new RecordNotFoundException("User not found"));
     }
 
+    @Transactional(readOnly = true)
     public LoginResponse refreshToken(String refreshToken) {
         if (jwtService.isTokenBlacklisted(refreshToken)) {
             throw new BadRequestException("Refresh token has been revoked");
@@ -75,6 +79,7 @@ public class AuthenticationServiceImpl implements AuthenticationService{
     }
 
     @Override
+    @Transactional
     public boolean resetPassword(User authenticatedUser, String currentPassword, String newPassword) {
         try {
             authenticationManager.authenticate(

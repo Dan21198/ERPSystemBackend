@@ -6,6 +6,8 @@ import osu.position.model.PositionDTO;
 import osu.position.service.PositionCalculationService;
 import osu.config.SpringContext;
 
+import java.math.BigDecimal;
+
 @Mapper(componentModel = "spring",
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface PositionMapper {
@@ -37,19 +39,20 @@ public interface PositionMapper {
     void updateEntityFromDto(PositionDTO positionDTO, @MappingTarget Position position);
 
     @AfterMapping
-    default void mapComputedFields(Position position, @MappingTarget PositionDTO dto,
+    default void mapComputedFields(Position position,
+                                   @MappingTarget PositionDTO dto,
                                    @Context PositionCalculationService calculationService) {
-        if (position != null) {
-            if (position.getStartDate() != null && position.getEndDate() != null) {
-                dto.setDurationInMonths(calculationService.calculateDurationInMonths(position));
-                dto.setFte(calculationService.calculateFte(position));
-            }
-
-            dto.setTotalAmountSpent(position.getTotalAmountSpent() != null ?
-                    position.getTotalAmountSpent() : java.math.BigDecimal.ZERO.setScale(2));
-            dto.setAllowedSpentAmount(position.getAllowedSpentAmount());
-            dto.setIsOverAllowedSpentAmount(position.getIsOverAllowedSpentAmount() != null ?
-                    position.getIsOverAllowedSpentAmount() : false);
+        if (position == null) return;
+        if (position.getStartDate() != null && position.getEndDate() != null) {
+            dto.setDurationInMonths(calculationService.calculateDurationInMonths(position));
+            dto.setFte(calculationService.calculateFte(position));
         }
+        dto.setTotalAmountSpent(position.getTotalAmountSpent() != null
+                ? position.getTotalAmountSpent()
+                : BigDecimal.ZERO.setScale(2));
+        dto.setAllowedSpentAmount(position.getAllowedSpentAmount());
+        dto.setIsOverAllowedSpentAmount(position.getIsOverAllowedSpentAmount() != null
+                ? position.getIsOverAllowedSpentAmount()
+                : false);
     }
 }

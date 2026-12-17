@@ -2,8 +2,7 @@ package osu.project.service;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.transaction.Transactional;
-import org.hibernate.Hibernate;
+import org.springframework.transaction.annotation.Transactional;
 import osu.assignment.model.Assignment;
 import osu.contract.model.Contract;
 import osu.contract.repository.ContractRepository;
@@ -98,17 +97,15 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public Optional<ProjectDTO> getProject(Long registrationNumber, User authenticatedUser) {
-        User managedUser = entityManager.merge(authenticatedUser);
-        Hibernate.initialize(managedUser.getProjects());
-
         return projectRepository.findById(registrationNumber)
-                .filter(project -> project.getUsers().contains(managedUser))
+                .filter(project -> isAccessibleTo(project, authenticatedUser))
                 .map(projectMapper::toDto);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProjectDTO> getAllProjects(User authenticatedUser) {
         return projectRepository.findByUsersContaining(authenticatedUser)
                 .stream()
@@ -117,7 +114,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public List<EmployeeDTO> getAllEmployeesOnProject(Long projectId, User authenticatedUser) {
         Project project = getValidatedProject(projectId, authenticatedUser);
 
@@ -133,13 +130,10 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public Optional<ProjectContractDTO> getProjectWithContracts(Long projectId, User authenticatedUser) {
-        User managedUser = entityManager.merge(authenticatedUser);
-        Hibernate.initialize(managedUser.getProjects());
-
         return projectRepository.findById(projectId)
-                .filter(project -> project.getUsers().contains(managedUser))
+                .filter(project -> isAccessibleTo(project, authenticatedUser))
                 .map(projectMapper::toProjectContractDto);
     }
 
@@ -202,6 +196,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProjectDTO> getProjectsByProjectCode(String projectCode, User authenticatedUser) {
         return projectRepository.findByUsersContainingAndProjectCodeIgnoreCase(authenticatedUser, projectCode).stream()
                 .map(projectMapper::toDto)
@@ -209,6 +204,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProjectDTO> getProjectsByProjectName(String projectName, User authenticatedUser) {
         return projectRepository.findByUsersContainingAndProjectNameIgnoreCaseContaining(authenticatedUser, projectName).stream()
                 .map(projectMapper::toDto)
@@ -216,6 +212,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProjectDTO> getProjectsByProjectStatus(ProjectStatus projectStatus, User authenticatedUser) {
         return projectRepository.findByUsersContainingAndProjectStatus(authenticatedUser, projectStatus).stream()
                 .map(projectMapper::toDto)
@@ -223,6 +220,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProjectDTO> getAllProjectsOrderedByStartDateAsc(User authenticatedUser) {
         return projectRepository.findByUsersContainingOrderByProjectStartAsc(authenticatedUser)
                 .stream()
@@ -231,6 +229,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProjectDTO> getAllProjectsOrderedByStartDateDesc(User authenticatedUser) {
         return projectRepository.findByUsersContainingOrderByProjectStartDesc(authenticatedUser)
                 .stream()
@@ -239,6 +238,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProjectDTO> getAllProjectsOrderedByEndDateAsc(User authenticatedUser) {
         return projectRepository.findByUsersContainingOrderByProjectEndAsc(authenticatedUser)
                 .stream()
@@ -247,6 +247,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProjectDTO> getAllProjectsOrderedByEndDateDesc(User authenticatedUser) {
         return projectRepository.findByUsersContainingOrderByProjectEndDesc(authenticatedUser)
                 .stream()
@@ -255,16 +256,20 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     private Project getValidatedProject(Long projectId, User authenticatedUser) {
-        User managedUser = entityManager.merge(authenticatedUser);
-        Hibernate.initialize(managedUser.getProjects());
-
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new RecordNotFoundException("Project not found with id: " + projectId));
 
-        if (!project.getUsers().contains(managedUser)) {
+        if (!isAccessibleTo(project, authenticatedUser)) {
             throw new RecordNotFoundException("Unauthorized access to project");
         }
         return project;
+    }
+
+    private boolean isAccessibleTo(Project project, User authenticatedUser) {
+        Long authenticatedUserId = authenticatedUser.getId();
+        return authenticatedUserId != null && project.getUsers() != null
+                && project.getUsers().stream()
+                .anyMatch(projectUser -> Objects.equals(projectUser.getId(), authenticatedUserId));
     }
 
     private Position getPositionById(Long positionId, User authenticatedUser) {

@@ -1,6 +1,5 @@
 package osu.contract.service;
 
-import jakarta.transaction.Transactional;
 import osu.contract.mapper.ContractMapper;
 import osu.contract.model.Contract;
 import osu.contract.model.ContractDTO;
@@ -8,6 +7,7 @@ import osu.contract.repository.ContractRepository;
 import osu.exception.RecordNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import osu.project.model.Project;
 import osu.project.repository.ProjectRepository;
 import osu.project.service.ProjectFinancialService;
@@ -60,6 +60,7 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ContractDTO getContract(Long id, User authenticatedUser) {
         Contract contract = contractRepository.findByIdAndCreatedBy(id, authenticatedUser)
                 .orElseThrow(() -> new RecordNotFoundException("Contract not found or unauthorized"));
@@ -67,6 +68,7 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ContractDTO> getAllContracts(User authenticatedUser) {
         return contractRepository.findByCreatedBy(authenticatedUser).stream()
                 .map(contractMapper::toDto)

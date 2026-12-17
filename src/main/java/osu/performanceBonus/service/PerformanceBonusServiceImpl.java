@@ -1,8 +1,8 @@
 package osu.performanceBonus.service;
 
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import osu.assignment.model.Assignment;
 import osu.assignment.repository.AssignmentRepository;
 import osu.employee.service.EmployeeSalaryUpdater;

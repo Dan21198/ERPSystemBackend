@@ -6,6 +6,7 @@ import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import osu.auth.model.JwtBlacklist;
 import osu.auth.repository.JwtBlacklistRepository;
 
@@ -109,6 +110,7 @@ public class JwtService {
         }
     }
 
+    @Transactional(readOnly = true)
     public boolean isRefreshToken(String token) {
         if (isTokenBlacklisted(token)) {
             return false;
@@ -132,6 +134,7 @@ public class JwtService {
         return jwtExpiration;
     }
 
+    @Transactional(readOnly = true)
     public boolean isTokenBlacklisted(String token) {
         Optional<JwtBlacklist> blacklistedToken = jwtBlacklistRepository.findByToken(token);
         return blacklistedToken.isPresent();
