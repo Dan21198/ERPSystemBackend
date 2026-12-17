@@ -169,7 +169,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
 
         List<Employee> employees = employeeRepository
-                .findByCreatedByAndFirstNameContainingOrLastNameContaining(
+                .searchByNameForCreator(
                         authenticatedUser,
                         firstName,
                         lastName

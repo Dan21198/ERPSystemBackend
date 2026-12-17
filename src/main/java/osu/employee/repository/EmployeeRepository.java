@@ -1,6 +1,8 @@
 package osu.employee.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import osu.employee.model.Employee;
 import osu.user.model.User;
@@ -19,7 +21,16 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     Optional<Employee> findByIdAndCreatedBy(Long id, User authenticatedUser);
 
-    List<Employee> findByCreatedByAndFirstNameContainingOrLastNameContaining(User authenticatedUser, String firstName, String lastName);
+    @Query("""
+            SELECT e FROM Employee e
+            WHERE e.createdBy = :authenticatedUser
+              AND ((:firstName IS NOT NULL AND e.firstName LIKE CONCAT('%', :firstName, '%'))
+                OR (:lastName IS NOT NULL AND e.lastName LIKE CONCAT('%', :lastName, '%')))
+            """)
+    List<Employee> searchByNameForCreator(
+            @Param("authenticatedUser") User authenticatedUser,
+            @Param("firstName") String firstName,
+            @Param("lastName") String lastName);
 
     List<Employee> findByCreatedByOrderByGrossSalaryDesc(User authenticatedUser);
 

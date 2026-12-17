@@ -21,6 +21,7 @@ import osu.user.repository.UserRepository;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -113,5 +114,40 @@ class CrossResourceRollbackIntegrationTest {
 
         assertEquals(employeesBefore, employeeRepository.count());
         assertEquals(assignmentsBefore, assignmentRepository.count());
+    }
+
+    @Test
+    void employeeNameSearchScopesFirstAndLastNameMatchesToTheOwner() {
+        User owner = saveUser("search-owner@example.com");
+        User otherUser = saveUser("search-other@example.com");
+
+        saveEmployee(owner, "MatchFirst", "Owner");
+        saveEmployee(owner, "Owner", "MatchLast");
+        saveEmployee(otherUser, "Other", "MatchLast");
+
+        assertEquals(Set.of("MatchFirst", "Owner"),
+                employeeRepository.searchByNameForCreator(owner, "Match", "Match")
+                        .stream()
+                        .map(Employee::getFirstName)
+                        .collect(Collectors.toSet()));
+    }
+
+    private User saveUser(String email) {
+        User user = new User();
+        user.setEmail(email);
+        user.setPassword("hash");
+        user.setRole("USER");
+        user.setIsActive(true);
+        return userRepository.save(user);
+    }
+
+    private Employee saveEmployee(User owner, String firstName, String lastName) {
+        Employee employee = new Employee();
+        employee.setFirstName(firstName);
+        employee.setLastName(lastName);
+        employee.setContractStart(new Date());
+        employee.setWorkloadPercentage(100.0);
+        employee.setCreatedBy(owner);
+        return employeeRepository.save(employee);
     }
 }
