@@ -15,8 +15,6 @@ A comprehensive Spring Boot-based backend application for enterprise resource pl
 - [Docker Support](#docker-support)
 - [Project Structure](#project-structure)
 - [Security](#security)
-- [Contributing](#contributing)
-- [License](#license)
 
 ## Features
 
@@ -26,17 +24,17 @@ A comprehensive Spring Boot-based backend application for enterprise resource pl
 - **Contract Management**: Handle employee contracts with expiration tracking
 - **Performance Bonuses**: Calculate and manage performance-based bonuses
 - **Position Management**: Define project positions and allocate resources
-- **User Authentication**: JWT-based authentication and authorization with email verification
+- **User Authentication**: JWT access/refresh tokens, logout, and password reset
 - **Financial Planning**: Track total amount spent and allocated per project
 - **Automated Status Updates**: Scheduled tasks for project status and contract expiration tracking
-- **Comprehensive Validation**: Input validation with detailed error messages
+- **Input Validation**: Validate request fields that declare constraints
 - **CORS Support**: Cross-origin resource sharing configuration
 - **Swagger UI**: Interactive API documentation
 
 ## Tech Stack
 
-- **Java 17+**
-- **Spring Boot 3.x**
+- **Java 21**
+- **Spring Boot 3.3.5**
 - **Spring Data JPA**
 - **Spring Security with JWT**
 - **Jakarta Persistence API**
@@ -49,17 +47,17 @@ A comprehensive Spring Boot-based backend application for enterprise resource pl
 
 ## Prerequisites
 
-- Java 17 or higher
-- Maven 3.6+
-- PostgreSQL 12.0+ (or MySQL 8.0+ if modified)
+- Java 21
+- PostgreSQL (the Docker Compose setup uses PostgreSQL 17)
 - Docker & Docker Compose (optional, for containerized deployment)
+- The included Maven Wrapper (no separate Maven installation required)
 
 ## Installation
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/RPR1BE.git
+git clone https://github.com/Dan21198/ERPSystemBackend.git RPR1BE
 cd RPR1BE
 ```
 
@@ -71,22 +69,15 @@ Copy the example environment file:
 cp .env.example .env
 ```
 
-Edit `.env` with your actual configuration:
+On Windows PowerShell:
 
-```dotenv
-POSTGRES_DB=your_database_name
-POSTGRES_USER=your_database_user
-POSTGRES_PASSWORD=your_secure_password
-DB_HOST=localhost
-DB_PORT=5432
-JWT_SECRET=your_jwt_secret_key_here
-JWT_EXPIRATION=3600000
-JWT_REFRESH_EXPIRATION=604800000
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your_email@gmail.com
-MAIL_PASSWORD=your_gmail_app_password
+```powershell
+Copy-Item .env.example .env
 ```
+
+Edit `.env` with your database credentials, mail settings, and a valid JWT signing key. Generate a Base64-encoded 32-byte key, for example with `openssl rand -base64 32`. Do not use a fixed example key in production.
+
+Docker Compose reads `.env` for variable substitution and connects the backend to PostgreSQL using the `postgres` service name. For running the application directly on your host, set the same variables in your shell or IDE run configuration and set `DB_HOST=localhost`. Spring/Maven does not load a `.env` file automatically.
 
 ### 3. Build the Project
 
@@ -99,63 +90,40 @@ On Windows:
 mvnw.cmd clean package
 ```
 
+To run tests without packaging:
+
+```bash
+./mvnw test
+```
+
+On Windows, use `mvnw.cmd test`.
+
+The PostgreSQL Testcontainers test requires Docker; it is skipped when Docker is unavailable.
+
 ### 4. Database Setup (Manual Setup)
 
 Create a PostgreSQL database:
 
 ```sql
-CREATE DATABASE rpr1_db;
-CREATE USER rpr1_user WITH PASSWORD 'your_password';
-ALTER ROLE rpr1_user SET client_encoding TO 'utf8';
-ALTER ROLE rpr1_user SET default_transaction_isolation TO 'read committed';
-ALTER ROLE rpr1_user SET default_transaction_deferrable TO on;
-ALTER ROLE rpr1_user SET timezone TO 'UTC';
-GRANT ALL PRIVILEGES ON DATABASE rpr1_db TO rpr1_user;
+CREATE ROLE rpr1_user LOGIN PASSWORD 'your_password';
+CREATE DATABASE rpr1_db OWNER rpr1_user;
+\connect rpr1_db
+GRANT USAGE, CREATE ON SCHEMA public TO rpr1_user;
 ```
 
 ## Configuration
 
-Update `src/main/resources/application.properties`:
+`src/main/resources/application.properties` reads the following environment variables:
 
-```properties
-# Server
-server.port=8080
-server.servlet.context-path=/api
+| Variable | Purpose |
+|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | PostgreSQL database and credentials |
+| `DB_HOST`, `DB_PORT` | Database address (`postgres` in Compose, typically `localhost` for a host run) |
+| `JWT_SECRET` | Base64-encoded signing key containing at least 32 bytes |
+| `JWT_EXPIRATION`, `JWT_REFRESH_EXPIRATION` | Access- and refresh-token lifetimes in milliseconds |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP connection settings |
 
-# Database - PostgreSQL
-spring.datasource.url=jdbc:postgresql://localhost:5432/rpr1_db
-spring.datasource.username=rpr1_user
-spring.datasource.password=your_password
-spring.datasource.driver-class-name=org.postgresql.Driver
-
-# JPA/Hibernate
-spring.jpa.hibernate.ddl-auto=validate
-spring.jpa.show-sql=false
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQL13Dialect
-spring.jpa.properties.hibernate.format_sql=true
-
-# Flyway
-spring.flyway.baseline-on-migrate=true
-spring.flyway.locations=classpath:db/migration
-
-# JWT Configuration
-jwt.secret.key=${JWT_SECRET}
-jwt.expiration=${JWT_EXPIRATION}
-jwt.refresh.expiration=${JWT_REFRESH_EXPIRATION}
-
-# Email Configuration
-spring.mail.host=${MAIL_HOST}
-spring.mail.port=${MAIL_PORT}
-spring.mail.username=${MAIL_USERNAME}
-spring.mail.password=${MAIL_PASSWORD}
-spring.mail.properties.mail.smtp.auth=true
-spring.mail.properties.mail.smtp.starttls.enable=true
-spring.mail.properties.mail.smtp.starttls.required=true
-
-# Logging
-logging.level.root=INFO
-logging.level.osu=DEBUG
-```
+These variables are required for application startup. The API controllers already include the `/api/v1` prefix; do not add a servlet context path that duplicates it.
 
 ## Running the Application
 
@@ -168,16 +136,16 @@ logging.level.osu=DEBUG
 ### Using Java
 
 ```bash
-java -jar target/RPR1BE-1.0.0.jar
+java -jar target/RPR1-0.0.1-SNAPSHOT.jar
 ```
 
 ### Using Docker Compose
 
 ```bash
-docker-compose up -d
+docker compose up -d --build
 ```
 
-The application will be available at `http://localhost:8080`
+The application will be available at `http://localhost:8080`. To include source changes in a running Compose service, rebuild the backend image; restarting the container alone does not rebuild it.
 
 ## API Documentation
 
@@ -193,10 +161,14 @@ http://localhost:8080/swagger-ui.html
 
 ### Main Endpoints
 
+All paths below are relative to `http://localhost:8080/api/v1`. Resource endpoints require a bearer access token; `/auth/signup`, `/auth/login`, and `/auth/refresh` are public.
+
 #### Authentication
-- `POST /auth/register` - Register new user
-- `POST /auth/login` - User login
-- `POST /auth/logout` - User logout
+- `POST /auth/signup` - Register a user
+- `POST /auth/login` - Authenticate; returns access and refresh tokens
+- `POST /auth/refresh` - Exchange a valid refresh token
+- `POST /auth/logout` - Revoke the bearer token; requires `Authorization`
+- `POST /auth/reset-password` - Change the authenticated user's password
 
 #### Employees
 - `GET /employees` - List all employees
@@ -204,6 +176,8 @@ http://localhost:8080/swagger-ui.html
 - `GET /employees/{id}` - Get employee details
 - `PUT /employees/{id}` - Update employee
 - `DELETE /employees/{id}` - Delete employee
+- `GET /employees/name-search?firstName=...&lastName=...` - Search by either name (at least one is required)
+- `GET /employees/by-salary?order=asc|desc` - Sort by gross salary; defaults to `asc`
 
 #### Projects
 - `GET /projects` - List all projects
@@ -211,6 +185,11 @@ http://localhost:8080/swagger-ui.html
 - `GET /projects/{id}` - Get project details
 - `PUT /projects/{id}` - Update project
 - `DELETE /projects/{id}` - Delete project
+- `GET /projects/search/code/{projectCode}` - Search by project code
+- `GET /projects/search/name/{projectName}` - Case-insensitive project-name search; URL-encode spaces
+- `GET /projects/search/status/{status}` - Filter by status (`NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`, `SUSTAINABILITY`)
+- `GET /projects/sort/start-date/asc|desc` - Sort by start date
+- `GET /projects/sort/end-date/asc|desc` - Sort by end date
 
 #### Assignments
 - `GET /assignments` - List all assignments
@@ -218,28 +197,37 @@ http://localhost:8080/swagger-ui.html
 - `GET /assignments/{id}` - Get assignment details
 - `PUT /assignments/{id}` - Update assignment
 - `DELETE /assignments/{id}` - Delete assignment
+- `POST /assignments/assign-tariff-and-employee` - Assign an employee and tariff
+- `PUT /assignments/{id}/deactivate` - Deactivate an assignment
 
 #### Contracts
 - `GET /contracts` - List all contracts
 - `POST /contracts` - Create new contract
 - `GET /contracts/{id}` - Get contract details
 - `PUT /contracts/{id}` - Update contract
+- `DELETE /contracts/{id}` - Delete a contract
 
 #### Positions
 - `GET /positions` - List all positions
 - `POST /positions` - Create new position
 - `GET /positions/{id}` - Get position details
 - `PUT /positions/{id}` - Update position
+- `DELETE /positions/{id}` - Delete a position
+- `GET /positions/{id}/employees` - List employees assigned to a position
 
 #### Performance Bonuses
-- `GET /bonuses` - List all bonuses
-- `POST /bonuses` - Create new bonus
-- `GET /bonuses/{id}` - Get bonus details
+- `POST /assignments/{assignmentId}/bonuses` - Add a bonus
+- `PUT /assignments/{assignmentId}/bonuses/{bonusId}` - Update a bonus
+- `DELETE /assignments/{assignmentId}/bonuses/{bonusId}` - Remove a bonus
+- `PUT /assignments/{assignmentId}/bonuses/{bonusId}/activate` - Activate a bonus
+- `PUT /assignments/{assignmentId}/bonuses/{bonusId}/deactivate` - Deactivate a bonus
 
 #### Tariffs
 - `GET /tariffs` - List all tariffs
-- `POST /tariffs` - Create new tariff
+- `POST /tariffs` - Create a new tariff
 - `GET /tariffs/{id}` - Get tariff details
+- `PUT /tariffs/{id}` - Update a tariff
+- `DELETE /tariffs/{id}` - Delete a tariff
 
 ### Example Request
 
@@ -253,10 +241,9 @@ curl -X POST http://localhost:8080/api/v1/employees \
     "lastName": "Doe",
     "titleBeforeName": "Mr.",
     "titleAfterName": "PhD",
-    "contractStart": "2024-01-01",
-    "contractEnd": "2025-12-31",
-    "workloadPercentage": 100.0,
-    "tariffAmount": 5000.0
+    "contractStart": "2026-01-01",
+    "contractEnd": "2027-12-31",
+    "workloadPercentage": 100.0
   }'
 ```
 
@@ -267,7 +254,7 @@ curl -X POST http://localhost:8080/api/v1/employees \
 Database migrations are managed using Flyway. Migration files are located in:
 - `src/main/resources/db/migration/`
 
-Migrations are automatically executed on application startup.
+For a direct Spring Boot run, Flyway applies migrations on startup. Docker Compose runs a separate Flyway container before starting the backend and disables Spring Boot's Flyway runner in the backend container.
 
 ### Database Schema
 
@@ -287,12 +274,15 @@ Key entities:
 ### Running with Docker Compose
 
 ```bash
-docker-compose up -d
+docker compose up -d --build
 ```
 
 This will start:
-- PostgreSQL database (port 5432)
+- PostgreSQL 17 database (port 5432)
+- Flyway migration job
 - Spring Boot application (port 8080)
+
+The backend waits for PostgreSQL to become healthy and for the Flyway migration job to finish. After source changes, use `docker compose up -d --build backend`; restarting a container alone does not rebuild its image.
 
 ### Building Docker Image
 
@@ -300,19 +290,15 @@ This will start:
 docker build -t rpr1be:latest .
 ```
 
+The Dockerfile builds the application with tests skipped; run the Maven test command separately before building.
+
 ### Running as Container
 
 ```bash
-docker run -p 8080:8080 --env-file .env rpr1be:latest
+docker run -p 8080:8080 --env-file .env -e DB_HOST=host.docker.internal rpr1be:latest
 ```
 
-### Docker Compose Configuration
-
-The `docker-compose.yml` file includes:
-- PostgreSQL 13 service
-- Spring Boot application service with environment variables
-- Volume persistence for database data
-- Network configuration for service communication
+This example assumes Docker Desktop and a PostgreSQL server running on the host. For other setups, set `DB_HOST` to a hostname reachable from the container. The `.env.example` value `DB_HOST=postgres` resolves only on a network that includes the Compose PostgreSQL service. The database must already be running; Docker Compose is the recommended setup.
 
 ## Project Structure
 
@@ -344,10 +330,12 @@ RPR1BE/
 ├── src/main/resources/
 │   ├── application.properties         # Spring configuration
 │   └── db/migration/                  # Flyway SQL migrations
-│       ├── V1__.sql
+│       ├── V1__baseline.sql
 │       ├── V2__.sql
 │       ├── V3__Insert_reference_data_with_user6.sql
-│       └── V4__.sql
+│       ├── V4__.sql
+│       ├── V5__.sql
+│       └── V6__financial_columns_to_numeric.sql
 ├── src/test/
 │   └── java/osu/                      # Unit and integration tests
 ├── .env.example                       # Environment variables template
@@ -359,16 +347,12 @@ RPR1BE/
 └── README.md                          # This file
 ```
 
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
 ## Security
 
 - JWT tokens are used for authentication
 - Passwords are hashed before storage
-- CORS is configured for secure cross-origin requests
-- Input validation is performed on all endpoints
+- CORS is configured for local development origins; update allowed origins before deployment
+- DTO input fields with validation constraints are validated
 - SQL injection is prevented using parameterized queries (JPA)
 
 ### Important Security Notes
