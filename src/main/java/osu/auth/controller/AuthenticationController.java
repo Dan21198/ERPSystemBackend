@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import osu.auth.model.LoginResponse;
 import osu.auth.model.LoginUserDto;
 import osu.auth.model.RegisterUserDto;
+import osu.auth.model.ChangePasswordRequest;
 import osu.auth.model.ResetPasswordRequest;
 import osu.auth.service.AuthenticationService;
 import osu.auth.service.JwtService;
@@ -122,14 +123,27 @@ public class AuthenticationController {
 
     @PostMapping("/reset-password")
     @Operation(
-            summary = "Reset password",
-            description = "Changes the authenticated user's password"
+            summary = "Request a temporary password",
+            description = "Generates a temporary password and emails it if the account exists"
     )
     public ResponseEntity<Map<String, String>> resetPassword(
-            @Valid @RequestBody ResetPasswordRequest request,
+            @Valid @RequestBody ResetPasswordRequest request) {
+
+        authenticationService.resetPassword(request.getEmail());
+        return ResponseEntity.ok(Map.of("message",
+                "If an account exists for this email, a temporary password has been sent"));
+    }
+
+    @PostMapping("/change-password")
+    @Operation(
+            summary = "Change password",
+            description = "Changes the authenticated user's password"
+    )
+    public ResponseEntity<Map<String, String>> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
             @AuthenticationPrincipal User authenticatedUser) {
 
-        authenticationService.resetPassword(authenticatedUser,
+        authenticationService.changePassword(authenticatedUser,
                 request.getCurrentPassword(), request.getNewPassword());
         return ResponseEntity.ok(Map.of("message", "Password was successfully changed"));
     }

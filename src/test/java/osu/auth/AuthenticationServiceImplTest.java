@@ -11,6 +11,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import osu.auth.model.LoginUserDto;
 import osu.auth.model.RegisterUserDto;
+import osu.auth.service.EmailService;
 import osu.auth.service.AuthenticationServiceImpl;
 import osu.auth.service.JwtService;
 import osu.user.model.User;
@@ -27,12 +28,14 @@ class AuthenticationServiceImplTest {
     @Mock PasswordEncoder passwordEncoder;
     @Mock AuthenticationManager authenticationManager;
     @Mock JwtService jwtService;
+    @Mock EmailService emailService;
 
     private AuthenticationServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new AuthenticationServiceImpl(userRepository, passwordEncoder, authenticationManager, jwtService);
+        service = new AuthenticationServiceImpl(userRepository, passwordEncoder, authenticationManager, jwtService,
+                emailService);
     }
 
     @Test
@@ -66,29 +69,46 @@ class AuthenticationServiceImplTest {
     }
 
     @Test
-    void resetPasswordUsesAuthenticatedIdentityNotRequestEmail() {
+    void changePasswordUsesAuthenticatedIdentityNotRequestEmail() {
         User authenticated = new User();
         authenticated.setEmail("owner@example.com");
         when(userRepository.findByEmail("owner@example.com")).thenReturn(Optional.of(authenticated));
         when(passwordEncoder.encode("newPassword")).thenReturn("newHash");
         when(userRepository.save(authenticated)).thenReturn(authenticated);
 
-        assertTrue(service.resetPassword(authenticated, "oldPassword", "newPassword"));
+        assertTrue(service.changePassword(authenticated, "oldPassword", "newPassword"));
 
         assertEquals("newHash", authenticated.getPassword());
         verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
     }
 
     @Test
-    void resetPasswordRejectsWrongCurrentPassword() {
+    void changePasswordRejectsWrongCurrentPassword() {
         User authenticated = new User();
         authenticated.setEmail("owner@example.com");
         doThrow(new BadCredentialsException("bad")).when(authenticationManager)
                 .authenticate(any(UsernamePasswordAuthenticationToken.class));
 
         BadCredentialsException error = assertThrows(BadCredentialsException.class,
-                () -> service.resetPassword(authenticated, "wrong", "newPassword"));
+                () -> service.changePassword(authenticated, "wrong", "newPassword"));
         assertEquals("Current password is incorrect", error.getMessage());
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void resetPasswordGeneratesAndEmailsTemporaryPassword() {
+        User user = new User();
+        user.setEmail("owner@example.com");
+        when(userRepository.findByEmail("owner@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode(anyString())).thenAnswer(invocation -> "hash:" + invocation.getArgument(0));
+        when(userRepository.save(user)).thenReturn(user);
+
+        service.resetPassword("owner@example.com");
+
+        String encodedTemporaryPassword = user.getPassword();
+        assertTrue(encodedTemporaryPassword.startsWith("hash:"));
+        String temporaryPassword = encodedTemporaryPassword.substring("hash:".length());
+        assertEquals(32, temporaryPassword.length());
+        verify(emailService).sendGeneratedPasswordEmail("owner@example.com", temporaryPassword);
     }
 }

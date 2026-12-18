@@ -21,9 +21,9 @@ public class EmailService {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromEmail);
         message.setTo(to);
-        message.setSubject("Your New Password");
-        message.setText("Your newly generated password is: " + password + "\n\n" +
-                "We recommend changing your password after logging in.");
+        message.setSubject("Your Temporary Password");
+        message.setText("Your temporary password is: " + password + "\n\n" +
+                "Please log in and change your password as soon as possible.");
 
         mailSender.send(message);
     }

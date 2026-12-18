@@ -1,7 +1,7 @@
 package osu.auth.model;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Email;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,9 +9,6 @@ import lombok.Setter;
 @Setter
 public class ResetPasswordRequest {
     @NotBlank
-    private String currentPassword;
-
-    @NotBlank
-    @Size(min = 8, message = "Password must be at least 8 characters long")
-    private String newPassword;
+    @Email
+    private String email;
 }

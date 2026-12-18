@@ -14,20 +14,27 @@ import osu.exception.BadRequestException;
 import osu.exception.RecordNotFoundException;
 import osu.user.repository.UserRepository;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+
 @Service
 public class AuthenticationServiceImpl implements AuthenticationService{
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final EmailService emailService;
+    private final SecureRandom secureRandom = new SecureRandom();
 
 
     public AuthenticationServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                                     AuthenticationManager authenticationManager, JwtService jwtService) {
+                                     AuthenticationManager authenticationManager, JwtService jwtService,
+                                     EmailService emailService) {
         this.userRepository = userRepository;
         this.authenticationManager = authenticationManager;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -80,7 +87,21 @@ public class AuthenticationServiceImpl implements AuthenticationService{
 
     @Override
     @Transactional
-    public boolean resetPassword(User authenticatedUser, String currentPassword, String newPassword) {
+    public void resetPassword(String email) {
+        userRepository.findByEmail(email).ifPresent(user -> {
+            byte[] generatedPassword = new byte[24];
+            secureRandom.nextBytes(generatedPassword);
+            String temporaryPassword = Base64.getUrlEncoder().withoutPadding().encodeToString(generatedPassword);
+
+            user.setPassword(passwordEncoder.encode(temporaryPassword));
+            userRepository.save(user);
+            emailService.sendGeneratedPasswordEmail(user.getEmail(), temporaryPassword);
+        });
+    }
+
+    @Override
+    @Transactional
+    public boolean changePassword(User authenticatedUser, String currentPassword, String newPassword) {
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(authenticatedUser.getUsername(), currentPassword)
@@ -95,4 +116,5 @@ public class AuthenticationServiceImpl implements AuthenticationService{
         managedUser.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(managedUser);
         return true;
-    }}
+    }
+}

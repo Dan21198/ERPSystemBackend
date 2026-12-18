@@ -164,8 +164,9 @@ class ServiceTransactionMetadataTest {
     void authenticationAndTokenServicesHaveAppropriateTransactions() throws NoSuchMethodException {
         assertTransaction(AuthenticationServiceImpl.class, false,
                 method(AuthenticationServiceImpl.class, "signup", RegisterUserDto.class),
-                method(AuthenticationServiceImpl.class, "resetPassword",
-                User.class, String.class, String.class));
+                method(AuthenticationServiceImpl.class, "resetPassword", String.class),
+                method(AuthenticationServiceImpl.class, "changePassword",
+                        User.class, String.class, String.class));
         assertTransaction(AuthenticationServiceImpl.class, true,
                 method(AuthenticationServiceImpl.class, "authenticate", LoginUserDto.class),
                 method(AuthenticationServiceImpl.class, "refreshToken", String.class));
